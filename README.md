@@ -1,4 +1,4 @@
-# Mahi's Engineering World
+# My Engineering World
 
 An interactive software engineering portfolio for **Mahi**, presented as an original 3D developer studio. Visitors can explore the room and click its physical objects to discover projects, technical skills, professional experience, engineering demonstrations, system architectures, developer profiles, and contact information.
 
@@ -6,7 +6,7 @@ An interactive software engineering portfolio for **Mahi**, presented as an orig
 
 **LinkedIn:** https://www.linkedin.com/in/mahi-sharma-01110a372/
 
-Mahi is a third-year B.Tech Computer Science and Engineering student at South Asian University, an aspiring software engineer and AI/ML enthusiast, and a former summer intern at IIT Delhi (June–July 2026).
+I am a third-year B.Tech Computer Science and Engineering student at South Asian University, an aspiring software engineer and AI/ML enthusiast, and a former summer intern at IIT Delhi (June–July 2026).
 
 ## Interaction guide
 
