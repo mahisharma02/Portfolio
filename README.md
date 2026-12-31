@@ -2,7 +2,7 @@
 
 An interactive software engineering portfolio for **Mahi**, presented as an original 3D developer studio. Visitors can explore the room and click its physical objects to discover projects, technical skills, professional experience, engineering demonstrations, system architectures, developer profiles, and contact information.
 
-**Portfolio:** https://mahi-engineering-world.divinewand4096.chatgpt.site
+**Portfolio:** https://mahi-engineering-portfolio.vercel.app
 
 **LinkedIn:** https://www.linkedin.com/in/mahi-sharma-01110a372/
 
