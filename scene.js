@@ -23,6 +23,7 @@ float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.0-2.0*f);return mix
 float unpackDepth(vec4 c){return c.r+c.g/255.0;}
 float shadow(vec3 n,vec3 light){if(uShadows<.5)return 1.;vec3 q=vLight.xyz/vLight.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z<0.||q.z>1.)return 1.;float bias=max(.0024*(1.-dot(n,light)),.0015);float val=0.;float stepSize=2.8/uShadowRes;for(int i=-1;i<=1;i++){for(int j=-1;j<=1;j++){float d=unpackDepth(texture2D(uShadow,q.xy+vec2(float(i),float(j))*stepSize));val+=(q.z-bias<=d)?1.:0.;}}return .28+.72*val/9.;}
 void main(){
+ if(uPass>2.5){vec3 nn=normalize(vNormal);float d=clamp((length(uEye-vPos)-12.)/24.,.035,.985);gl_FragColor=vec4(nn*.5+.5,d);return;}
  if(uPass>1.5){float d=min(gl_FragCoord.z,.9999);vec2 enc=fract(d*vec2(1.,255.));enc.x-=enc.y/255.;gl_FragColor=vec4(enc,0.,1.);return;}
  if(uPass>.5){gl_FragColor=vec4(vProps.x/255.,0.,0.,1.);return;}
  vec3 n=normalize(vNormal),light=normalize(vec3(.48,.91,.66)),view=normalize(uEye-vPos);
@@ -278,7 +279,10 @@ for(const x of [1.72,2.14]){box(x,1.95,-2.85,.13,.25,.14,'#282832',projects);box
 cyl(-3.90,.105,1.78,.22,.24,.075,'#72655e');beam([-3.90,.14,1.78],[-3.90,2.38,1.78],.075,'#ac8250');
 cyl(-3.90,2.48,1.78,.42,.27,.38,'#f8d89c',0,32,.43);cyl(-3.90,2.27,1.78,.37,.37,.022,'#ffdb8d',0,28,.74);
 
-const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);const count=verts.length/12;for(const [name,size,offset] of [['aPos',3,0],['aNormal',3,3],['aColor',3,6],['aId',1,9],['aEmit',1,10],['aMaterial',1,11]]){const loc=gl.getAttribLocation(program,name);if(loc>=0){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,48,offset*4)}}
+const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);const count=verts.length/12;
+const sceneAttributes=[['aPos',3,0],['aNormal',3,3],['aColor',3,6],['aId',1,9],['aEmit',1,10],['aMaterial',1,11]].map(([name,size,offset])=>[gl.getAttribLocation(program,name),size,offset]).filter(([loc])=>loc>=0);
+function bindScene(){gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);for(const [loc,size,offset] of sceneAttributes){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,48,offset*4)}}
+bindScene();
 const un=name=>gl.getUniformLocation(program,name),vpLoc=un('uVP'),dayLoc=un('uDay'),passLoc=un('uPass'),lightLoc=un('uLightVP'),eyeLoc=un('uEye'),shadowLoc=un('uShadow'),enableShadowLoc=un('uShadows'),resLoc=un('uShadowRes');
 gl.enable(gl.DEPTH_TEST);gl.disable(gl.DITHER);gl.clearColor(0,0,0,0);
 let yaw=.66,pitch=.34,zoom=1,w=1,h=1,day=0,focus=null,baseTarget=[0,1.05,-.08],target=[...baseTarget],goalTarget=[...baseTarget],goalZoom=1,goalYaw=.66,goalPitch=.34,vp=null,eye=[0,0,1],dirty=true,raf=null;
@@ -314,7 +318,97 @@ function camera(){
  let half=need*margin/zoom,fov=2*Math.atan(half/dist);
  eye=add(target,mul(direction,dist));vp=matrixMul(perspective(fov,aspect,.5,55),lookAt(eye,target));
 }
-function render(picking=false){camera();gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);gl.uniform1f(dayLoc,day);gl.uniform1f(passLoc,picking?1:0);gl.drawArrays(gl.TRIANGLES,0,count)}
+// Pencil compositor. Two live 3D buffers supply material colors, depth and normals.
+// The visible paper grain, variable-width graphite contours and hatching are
+// calculated from those buffers on the GPU; the original object-ID pass is unchanged.
+const pencilVS=`attribute vec2 aScreen; varying vec2 uv;void main(){uv=aScreen*.5+.5;gl_Position=vec4(aScreen,0.,1.);}`;
+const pencilFS=`
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uColor,uGeometry;uniform vec2 uTexel;uniform float uDpr,uPaperDay;
+varying vec2 uv;
+float grey(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float rnd(vec2 p){p=mod(p,vec2(149.,131.));return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float grain(vec2 p){vec2 i=floor(p),f=fract(p);vec2 t=f*f*(3.-2.*f);return mix(mix(rnd(i),rnd(i+vec2(1.,0.)),t.x),mix(rnd(i+vec2(0.,1.)),rnd(i+vec2(1.,1.)),t.x),t.y);}
+float contour(vec4 c,vec4 d,vec4 a,vec4 b){
+ float boundary=abs(c.a-d.a);
+ float both=step(.01,min(c.a,d.a));
+ float normalEdge=length(a.rgb-b.rgb);
+ float depthEdge=abs(a.a-b.a);
+ float colorEdge=length(c.rgb-d.rgb);
+ return max(boundary,max(smoothstep(.10,.52,normalEdge),max(smoothstep(.012,.062,depthEdge),smoothstep(.09,.45,colorEdge)*.77))*both);
+}
+float hatch(vec2 p,vec2 direction,float spacing,float width){
+ float waviness=(grain(p*.095)-.5)*.62;
+ float wave=abs(fract((dot(p,direction)+waviness)/spacing)-.5)*spacing;
+ return (1.-smoothstep(width*.48,width+.38,wave))*(.42+.58*grain(p*vec2(.35,.65)));
+}
+void main(){
+ vec4 c=texture2D(uColor,uv),g=texture2D(uGeometry,uv);
+ vec2 p=gl_FragCoord.xy/max(uDpr,1.);
+ float drift=(grain(p*.14)-.5)*.33;
+ vec2 dx=vec2(uTexel.x*max(uDpr,1.)*(.85+drift),0.),dy=vec2(0.,uTexel.y*max(uDpr,1.)*(.85-drift));
+ vec4 l=texture2D(uColor,uv-dx),r=texture2D(uColor,uv+dx),t=texture2D(uColor,uv+dy),b=texture2D(uColor,uv-dy);
+ vec4 lg=texture2D(uGeometry,uv-dx),rg=texture2D(uGeometry,uv+dx),tg=texture2D(uGeometry,uv+dy),bg=texture2D(uGeometry,uv-dy);
+ float edge=max(max(contour(c,l,g,lg),contour(c,r,g,rg)),max(contour(c,t,g,tg),contour(c,b,g,bg)));
+ float silhouette=max(max(l.a,r.a),max(t.a,b.a));
+ if(c.a<.01){gl_FragColor=vec4(.18,.16,.14,silhouette*edge*.65);return;}
+ float lum=grey(c.rgb);
+ float shade=clamp(1.-lum,0.,1.);
+ float grit=grain(p*1.25),tooth=rnd(floor(p*1.7));
+ vec3 paper=mix(vec3(.969,.945,.889),vec3(.989,.974,.936),uPaperDay);
+ vec3 graphite=vec3(.20,.19,.17);
+ // Delicate, low-saturation colored pencil tint, with room for the paper to show.
+ vec3 pigment=mix(vec3(lum),c.rgb,.31);
+ vec3 wash=paper-(1.-pigment)*(.28+.24*shade);
+ float strokes=hatch(p,vec2(.68,.74),5.1,.51)*smoothstep(.09,.64,shade)*.46;
+ strokes+=hatch(p,vec2(-.77,.64),6.4,.46)*smoothstep(.42,.88,shade)*.43;
+ strokes+=hatch(p,vec2(.95,.31),3.6,.3)*smoothstep(.69,.96,shade)*.24;
+ wash=mix(wash,graphite,clamp(strokes,0.,.77));
+ wash-=vec3((grit-.5)*.038+(tooth-.5)*.025)*(.5+shade);
+ // Vary carbon deposition along edges to avoid a sterile vector outline.
+ float ink=edge*(.65+.30*grain(p*.72));
+ wash=mix(wash,graphite,clamp(ink,0.,.94));
+ gl_FragColor=vec4(clamp(wash,0.,1.),c.a);
+}`;
+const pencilProgram=gl.createProgram();gl.attachShader(pencilProgram,shader(gl.VERTEX_SHADER,pencilVS));gl.attachShader(pencilProgram,shader(gl.FRAGMENT_SHADER,pencilFS));gl.linkProgram(pencilProgram);if(!gl.getProgramParameter(pencilProgram,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pencilProgram));
+const screenLoc=gl.getAttribLocation(pencilProgram,'aScreen'),screenBuffer=gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER,screenBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+const pencilUn={color:gl.getUniformLocation(pencilProgram,'uColor'),geometry:gl.getUniformLocation(pencilProgram,'uGeometry'),texel:gl.getUniformLocation(pencilProgram,'uTexel'),dpr:gl.getUniformLocation(pencilProgram,'uDpr'),day:gl.getUniformLocation(pencilProgram,'uPaperDay')};
+const pencilFbo=gl.createFramebuffer(),pencilColor=gl.createTexture(),pencilGeometry=gl.createTexture(),pencilDepth=gl.createRenderbuffer();
+let pencilW=0,pencilH=0,pencilReady=false;
+function preparePencil(){
+ const cw=canvas.width,ch=canvas.height;
+ if(cw===pencilW&&ch===pencilH)return pencilReady;
+ pencilW=cw;pencilH=ch;pencilReady=false;
+ if(cw>gl.getParameter(gl.MAX_TEXTURE_SIZE)||ch>gl.getParameter(gl.MAX_TEXTURE_SIZE))return false;
+ gl.activeTexture(gl.TEXTURE1);
+ for(const tex of [pencilColor,pencilGeometry]){gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,cw,ch,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,pencilFbo);gl.bindRenderbuffer(gl.RENDERBUFFER,pencilDepth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,cw,ch);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,pencilDepth);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,pencilColor,0);
+ pencilReady=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null);return pencilReady;
+}
+function render(picking=false){
+ camera();bindScene();gl.enable(gl.DEPTH_TEST);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);
+ const usePencil=!picking&&preparePencil();
+ gl.activeTexture(gl.TEXTURE0);gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,usePencil?pencilFbo:null);
+ if(usePencil)gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,pencilColor,0);
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);gl.uniform1f(dayLoc,day);gl.uniform1f(passLoc,picking?1:0);gl.drawArrays(gl.TRIANGLES,0,count);
+ if(!usePencil)return;
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,pencilGeometry,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(passLoc,3);gl.drawArrays(gl.TRIANGLES,0,count);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);gl.clear(gl.COLOR_BUFFER_BIT);for(const [loc] of sceneAttributes)gl.disableVertexAttribArray(loc);
+ gl.useProgram(pencilProgram);gl.bindBuffer(gl.ARRAY_BUFFER,screenBuffer);gl.enableVertexAttribArray(screenLoc);gl.vertexAttribPointer(screenLoc,2,gl.FLOAT,false,0,0);
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,pencilColor);gl.uniform1i(pencilUn.color,1);
+ gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,pencilGeometry);gl.uniform1i(pencilUn.geometry,2);
+ gl.uniform2f(pencilUn.texel,1/canvas.width,1/canvas.height);gl.uniform1f(pencilUn.dpr,canvas.width/w);gl.uniform1f(pencilUn.day,day);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+ gl.disableVertexAttribArray(screenLoc);
+ // Avoid sampling a target texture during a subsequent framebuffer draw.
+ gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);
+}
 function resize(){let rect=stage.getBoundingClientRect();if(rect.width<1||rect.height<1)return;w=rect.width;h=rect.height;let dpr=Math.min(window.devicePixelRatio||1,1.75);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);dirty=true;frame()}
 function frame(){if(raf)return;raf=requestAnimationFrame(tick)}
 function tick(){raf=null;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;let a=reduced?1:.15;let diff=Math.abs(goalZoom-zoom)+Math.abs(goalYaw-yaw)+Math.abs(goalPitch-pitch)+Math.hypot(...sub(goalTarget,target));if(diff>.001){zoom+=(goalZoom-zoom)*a;yaw+=(goalYaw-yaw)*a;pitch+=(goalPitch-pitch)*a;target=target.map((x,i)=>x+(goalTarget[i]-x)*a);dirty=true;frame()}if(dirty){render();dirty=false}}
