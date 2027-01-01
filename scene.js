@@ -236,7 +236,7 @@ box(-4.31,2.82,.34,.15,1.66,2.52,'#6d665e',roadmap);box(-4.219,2.83,.34,.04,1.46
 for(let i=0;i<3;i++){let z=-.40+i*.65;box(-4.188,3.12,z,.025,.25,.44,['#e5b456','#7cc698','#e3819a'][i],roadmap);for(let j=0;j<2;j++)box(-4.17,3.16-j*.09,z,.012,.025,.30,'#70627f',roadmap)}
 for(let i=0;i<3;i++){let z=-.42+i*.65;box(-4.185,2.55,z,.03,.25,.39,'#b5cad4',roadmap);box(-4.164,2.55,z,.012,.034,.25,'#76668d',roadmap)}beam([-4.16,2.99,-.40],[-4.16,2.69,-.40],.022,'#85739f',roadmap);beam([-4.16,2.99,.25],[-4.16,2.69,.25],.022,'#85739f',roadmap);beam([-4.16,2.99,.9],[-4.16,2.69,.9],.022,'#85739f',roadmap);beam([-4.16,2.55,-.2],[-4.16,2.55,.04],.022,'#85739f',roadmap);
 box(-4.17,1.99,.34,.22,.08,2.12,'#a7a8a5',roadmap);box(-4.04,2.06,.88,.05,.05,.31,'#73588e',roadmap);box(-4.04,2.06,.45,.05,.05,.23,'#91b4af',roadmap);
-// Side laptop workstation and phone, with raised table and screen.
+// Side laptop workstation and contact envelope, with raised table and screen.
 const coding=5,contact=7;
 shade(2.74,1.40,1.25,1.0);for(const x of [1.82,3.63])for(const z of [.67,2.04])box(x,.45,z,.12,.88,.12,'#312b2d',coding);box(2.73,.91,1.36,2.18,.16,1.67,'#836246',coding);box(2.73,1.00,1.36,2.20,.045,1.69,'#be9a72',coding);
 plant(3.48,1.07,1.04,.38,coding);
@@ -247,8 +247,26 @@ for(const x of [1.75,3.71])rawBox(x,.94,1.36,.045,.095,1.59,'#795b40',coding);
 rawBox(2.73,.94,2.16,2.10,.095,.045,'#7f6045',coding);
 rawBox(1.92,1.041,1.66,.37,.028,.33,'#b6b0a2',coding,.09);
 rawBox(1.92,1.073,1.66,.39,.028,.35,'#5f7269',coding,.09);
-// Phone on table; raised screen.
-box(3.38,1.08,1.80,.38,.086,.68,'#303439',contact,.14);box(3.38,1.132,1.80,.34,.02,.62,'#354754',contact,.14,.45);for(let j=0;j<3;j++)for(let i=0;i<2;i++){let p=transform([-.075+i*.15,.016,-.16+j*.15],[3.38,1.143,1.80],.14);box(...p,.104,.013,.104,['#c4afe9','#ebe0f2','#8bb4c6','#f1c3b0','#8c7cb9','#a1d7c3'][j*2+i],contact,.14,.7)}box(3.38,1.149,2.03,.17,.012,.021,'#f0d9f4',contact,.14,.8);
+// A freestanding, oversized teal envelope on the coffee table.
+ // The brass-edged name-card stand elevates the recognizable mail symbol;
+ // every visible surface carries the contact ID for hover and selection.
+const mailCenter=[3.36,1.48,1.84],mailAngle=.30;
+function mailBox(x,y,z,w,h,d,color,emit=0){box(...transform([x,y,z],mailCenter,mailAngle),w,h,d,color,contact,mailAngle,emit)}
+function mailLine(a,b,w,col){beam(transform(a,mailCenter,mailAngle),transform(b,mailCenter,mailAngle),w,col,contact)}
+mailBox(0,-.405,0,.80,.095,.41,'#6c5646');
+mailBox(0,-.338,0,.73,.055,.34,'#c6a16e');
+mailBox(0,-.232,-.025,.105,.22,.13,'#805f49');
+mailBox(0,0,0,.86,.59,.13,'#23666a');
+mailBox(0,0,.076,.80,.53,.025,'#3b9695',.13);
+ // Tactile three-dimensional envelope folds, displayed toward the camera.
+const zMail=.103;
+const A=[-.377,.242,zMail],B=[.377,.242,zMail],C=[0,-.064,zMail+.012],D=[-.377,-.242,zMail],E=[.377,-.242,zMail];
+tri(...[A,C,B].map(p=>transform(p,mailCenter,mailAngle)),'#a8d9cc',contact,.12);
+mailLine(A,C,.027,'#f3e4bd');mailLine(B,C,.027,'#f3e4bd');
+mailLine(D,[-.12,.020,zMail],.024,'#78c5b8');mailLine(E,[.12,.020,zMail],.024,'#78c5b8');
+ // Small round embossed brass seal at the center of the flap.
+const seal=transform([0,-.051,.122],mailCenter,mailAngle);
+sphere(...seal,.056,.056,.021,'#d8b67c',contact,.15,16,8);
 // Decorative reading material, lamp and a second plant in front left.
 box(1.93,1.053,1.84,.42,.05,.38,'#bf96c0',coding);box(1.93,1.09,1.84,.37,.035,.32,'#e8c6ce',coding);
 plant(-3.66,2.72,.08,1.22);
@@ -290,7 +308,7 @@ const ids=['','projects','skills','experience','demos','coding','systems','conta
 const objectLabels=['','Projects','Skills','Experience','Lab demos','Coding','System design','Contact'];
 const objectHint=document.getElementById('objectHint');
 let hovered=0,hoverTimer=null,hoverPoint=null;
-const focuses={projects:[.55,1.9,-2.3],skills:[-3.05,1.8,-2.5],experience:[2.9,3.0,-3.4],demos:[-2.7,1.3,.8],coding:[2.7,1.5,1.3],systems:[-4.0,2.7,.3],contact:[3.3,1.1,1.8]};
+const focuses={projects:[.55,1.9,-2.3],skills:[-3.05,1.8,-2.5],experience:[2.9,3.0,-3.4],demos:[-2.7,1.3,.8],coding:[2.7,1.5,1.3],systems:[-4.0,2.7,.3],contact:[3.36,1.48,1.84]};
 function matrixMul(a,b){const out=new Float32Array(16);for(let r=0;r<4;r++)for(let c=0;c<4;c++){let v=0;for(let k=0;k<4;k++)v+=a[k*4+r]*b[c*4+k];out[c*4+r]=v;}return out}
 function lookAt(eye,at){const z=norm(sub(eye,at)),x=norm(cross([0,1,0],z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]);}
 function ortho(r,t,near=1,far=50){return new Float32Array([1/r,0,0,0,0,1/t,0,0,0,0,-2/(far-near),0,0,0,-(far+near)/(far-near),1])}
