@@ -264,3 +264,50 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,.accessible-object
 
 /* A small paper label follows the pointer only over an interactive room object. */
 .object-hint{position:absolute;z-index:8;pointer-events:none;max-width:calc(100% - 16px);padding:7px 11px;color:#28585b;background:#fbf6e9;border:1px solid #6b9391;border-radius:5px;font-size:12px;font-weight:650;line-height:1.3;white-space:nowrap;box-shadow:2px 3px 0 #356d691c}
+
+/* Default twilight studio: full-color materials against a deep charcoal backdrop.
+   The existing lighting switch still provides a bright daytime alternate. */
+:root{color-scheme:dark}
+body:not(.day){
+  --bg:#11121a;--surface:#20232c;--panel:#191b23;--text:#f0edf1;--muted:#b9b5bf;
+  --line:#393944;--accent:#9dded7;--accent2:#c8a58e;--shadow:0 18px 60px #08091280;
+  color:var(--text);background:var(--bg);color-scheme:dark;
+}
+body:not(.day) .topbar{background:#171820;border-color:#30303a;color:#f0edf1}
+body:not(.day) .brand-mark{background:#25252f;border-color:#70636d;color:#f2e9de;box-shadow:1px 1px 0 #4b414b}
+body:not(.day) .brand-mark span{color:#e1b291}
+body:not(.day) .brand small,body:not(.day) .github-link{color:#bcb6c0}
+body:not(.day) .github-link:hover{color:#fbf1e7}
+body:not(.day) .top-nav{background:#23232d;border-color:#383641}
+body:not(.day) .pill{color:#bdb9c3}
+body:not(.day) .pill.active{background:#41404c;color:#f7f0e9}
+body:not(.day) .outline{border-color:#45434e;color:#dfd6db}
+body:not(.day) .immersive-world .studio{
+  background:radial-gradient(ellipse at 55% 47%,#37303f 0%,#26242f 42%,#191a24 74%,#10111a 100%);
+}
+body:not(.day) .ambient-glow{background:radial-gradient(ellipse at 50% 77%,#9d664d28,transparent 57%)}
+body:not(.day) .studio-intro h1{color:#f3ece5;text-shadow:0 2px 14px #10101980}
+body:not(.day) .studio-intro p{color:#c6bdc7}
+body:not(.day) .intro-link{color:#e3bc9e;border-color:#96765f}
+body:not(.day) .intro-link:hover{color:#fff0dd;border-color:#e3bc9e}
+body:not(.day) .camera-tools{background:#21232ddf;border-color:#494451;box-shadow:0 5px 18px #0a0b123d}
+body:not(.day) .camera-tools button{color:#e6dce4}
+body:not(.day) .camera-tools button:hover{background:#363541;color:#fff6ee}
+body:not(.day) .control-label,body:not(.day) .lighting-label,body:not(.day) .immersive-world .studio-caption{color:#b9b2bf}
+body:not(.day) .caption-divider{background:#58505e}
+body:not(.day) .mouse-icon{color:#a6dad5}
+body:not(.day) .accessible-objects{background:#24252e;border-color:#5a5968;box-shadow:0 6px 22px #0b0c1470}
+body:not(.day) .accessible-objects button{border-color:#5a5968;color:#f1e9ed}
+body:not(.day) :is(button,a,[tabindex]):focus-visible{outline-color:#84d4cb}
+body:not(.day) .overlay{background:#090b13a3}
+body:not(.day) :is(.panel,.quick){--surface:#20242d;--panel:#191c24;--line:#3e424d;--text:#f1eef1;--muted:#b7bdc7;--accent:var(--tone);color:var(--text);color-scheme:dark}
+body:not(.day) :is(.panel,.quick) [data-tone],body:not(.day) .panel[data-tone]{--accent:var(--tone)}
+body:not(.day) .panel{box-shadow:-12px 0 45px #080a1360}
+body:not(.day) :is(.panel,.quick) :is(.primary,.filter.on),body:not(.day) .panel .demo-tabs button.on{background:var(--accent);color:#141c22;border-color:var(--accent)}
+body:not(.day) :is(.panel,.quick) .primary:hover{background:color-mix(in srgb,var(--accent),white 16%)}
+body:not(.day) :is(.panel,.quick) .tag{background:color-mix(in srgb,var(--accent),transparent 90%);border-color:color-mix(in srgb,var(--accent),transparent 65%)}
+body:not(.day) .panel .sim-area{background:color-mix(in srgb,var(--surface),var(--accent) 9%);color:var(--text)}
+body:not(.day) :is(.panel,.quick) .sim-step.done{color:#9bdec0;background:#1d362d;border-color:#4c9972}
+body:not(.day) .panel .terminal{background:#111820;border-color:#394754;color:#c6e5d7}
+body:not(.day) .toast{background:#2c3039;color:#f3f0f4;border-color:#637b7a}
+body:not(.day) .object-hint{color:#b3f0e8;background:#1b2b30;border-color:#69b8aa;box-shadow:0 4px 15px #0a101b55}

@@ -370,26 +370,26 @@ void main(){
  boundary=max(max(abs(selected-hoverMask(lg)),abs(selected-hoverMask(rg))),max(abs(selected-hoverMask(tg)),abs(selected-hoverMask(bg))));
  outside=(1.-selected)*max(nearSelected,farSelected*.56);
  }
- vec3 hoverInk=vec3(.10,.39,.43);
- if(c.a<.01){float a=max(silhouette*edge*.65,outside*.88);gl_FragColor=vec4(mix(vec3(.18,.16,.14),hoverInk,outside),a);return;}
+ vec3 hoverInk=mix(vec3(.29,.82,.77),vec3(.10,.39,.43),uPaperDay);
+ if(c.a<.01){float a=max(silhouette*edge*.38,outside*.88);gl_FragColor=vec4(mix(vec3(.18,.16,.14),hoverInk,outside),a);return;}
  float lum=grey(c.rgb);
  float shade=clamp(1.-lum,0.,1.);
  float grit=grain(p*1.25),tooth=rnd(floor(p*1.7));
  vec3 paper=mix(vec3(.969,.945,.889),vec3(.989,.974,.936),uPaperDay);
  vec3 graphite=vec3(.20,.19,.17);
- // Richer colored pencil pigment while the original hatching and paper show through.
- vec3 pigment=clamp(vec3(lum)+(c.rgb-vec3(lum))*1.72,0.,1.);
- vec3 wash=paper-(1.-pigment)*(.49+.22*shade);
- float strokes=hatch(p,vec2(.68,.74),5.1,.51)*smoothstep(.09,.64,shade)*.46;
- strokes+=hatch(p,vec2(-.77,.64),6.4,.46)*smoothstep(.42,.88,shade)*.43;
- strokes+=hatch(p,vec2(.95,.31),3.6,.3)*smoothstep(.69,.96,shade)*.24;
- wash=mix(wash,graphite,clamp(strokes,0.,.77));
- wash-=vec3((grit-.5)*.038+(tooth-.5)*.025)*(.5+shade);
+ // A full-color illustrated 3D finish, with only a faint colored-pencil wash.
+ vec3 pigment=clamp(vec3(lum)+(c.rgb-vec3(lum))*1.36,0.,1.);
+ vec3 wash=mix(pigment,paper,.12+.06*shade);
+ float strokes=hatch(p,vec2(.68,.74),5.1,.51)*smoothstep(.17,.76,shade)*.13;
+ strokes+=hatch(p,vec2(-.77,.64),6.4,.46)*smoothstep(.47,.92,shade)*.12;
+ strokes+=hatch(p,vec2(.95,.31),3.6,.3)*smoothstep(.72,.96,shade)*.07;
+ wash=mix(wash,graphite,clamp(strokes,0.,.26));
+ wash-=vec3((grit-.5)*.017+(tooth-.5)*.012)*(.5+shade);
  // Vary carbon deposition along edges to avoid a sterile vector outline.
- float ink=edge*(.65+.30*grain(p*.72));
- wash=mix(wash,graphite,clamp(ink,0.,.94));
+ float ink=edge*(.20+.16*grain(p*.72));
+ wash=mix(wash,graphite,clamp(ink,0.,.38));
  // A light teal pencil wash and a slightly thicker ink contour mark interactivity.
- wash=mix(wash,vec3(.73,.91,.88),selected*.16);
+ wash=mix(wash,vec3(.73,.91,.88),selected*.11);
  wash=mix(wash,hoverInk,clamp(max(boundary*.87,outside*.79),0.,.92));
  gl_FragColor=vec4(clamp(wash,0.,1.),c.a);
 }`;
