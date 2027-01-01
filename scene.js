@@ -77,9 +77,10 @@ void main(){
    float underShelf=exp(-dot((p-vec2(-3.05,-2.65))/vec2(.88,.55),(p-vec2(-3.05,-2.65))/vec2(.88,.55))*1.3);
    float underChair=exp(-dot((p-vec2(.55,-.70))/vec2(.66,.66),(p-vec2(.55,-.70))/vec2(.66,.66))*2.1);
    float underTable=exp(-dot((p-vec2(2.73,1.36))/vec2(.98,.72),(p-vec2(2.73,1.36))/vec2(.98,.72))*1.5);
+   float underContact=exp(-dot((p-vec2(-2.57,2.38))/.61,(p-vec2(-2.57,2.38))/.61)*1.7);
    float underGlobe=exp(-dot((p-vec2(-2.74,.8))/.81,(p-vec2(-2.74,.8))/.81)*2.4);
    float edges=exp(-max(0.,vPos.x+4.42)*6.)+exp(-max(0.,vPos.z+3.60)*6.);
-   contact*=1.-clamp(.20*underDesk+.27*underShelf+.23*underChair+.20*underTable+.27*underGlobe+.12*edges,0.,.40);
+   contact*=1.-clamp(.20*underDesk+.27*underShelf+.23*underChair+.20*underTable+.22*underContact+.27*underGlobe+.12*edges,0.,.40);
  }
  // Actual soft violet falloff from the skirting LEDs and vertical accent strips.
  float leftLED=exp(-6.0*abs(vPos.x+4.35))*exp(-1.5*abs(vPos.y-.27));
@@ -236,19 +237,24 @@ box(-4.31,2.82,.34,.15,1.66,2.52,'#6d665e',roadmap);box(-4.219,2.83,.34,.04,1.46
 for(let i=0;i<3;i++){let z=-.40+i*.65;box(-4.188,3.12,z,.025,.25,.44,['#e5b456','#7cc698','#e3819a'][i],roadmap);for(let j=0;j<2;j++)box(-4.17,3.16-j*.09,z,.012,.025,.30,'#70627f',roadmap)}
 for(let i=0;i<3;i++){let z=-.42+i*.65;box(-4.185,2.55,z,.03,.25,.39,'#b5cad4',roadmap);box(-4.164,2.55,z,.012,.034,.25,'#76668d',roadmap)}beam([-4.16,2.99,-.40],[-4.16,2.69,-.40],.022,'#85739f',roadmap);beam([-4.16,2.99,.25],[-4.16,2.69,.25],.022,'#85739f',roadmap);beam([-4.16,2.99,.9],[-4.16,2.69,.9],.022,'#85739f',roadmap);beam([-4.16,2.55,-.2],[-4.16,2.55,.04],.022,'#85739f',roadmap);
 box(-4.17,1.99,.34,.22,.08,2.12,'#a7a8a5',roadmap);box(-4.04,2.06,.88,.05,.05,.31,'#73588e',roadmap);box(-4.04,2.06,.45,.05,.05,.23,'#91b4af',roadmap);
-// Side laptop workstation and vintage desk telephone, with raised table and screen.
+// Dedicated laptop table; all visible surfaces open the Coding section.
 const coding=5,contact=7;
 shade(2.74,1.40,1.25,1.0);for(const x of [1.82,3.63])for(const z of [.67,2.04])box(x,.45,z,.12,.88,.12,'#312b2d',coding);box(2.73,.91,1.36,2.18,.16,1.67,'#836246',coding);box(2.73,1.00,1.36,2.20,.045,1.69,'#be9a72',coding);
-plant(3.48,1.07,1.04,.38,coding);
 // Laptop base and hinged screen; screen faces +z.
-box(2.42,1.08,1.23,1.31,.075,.89,'#6a6975',coding,-.12);box(2.42,1.129,1.23,1.27,.026,.85,'#bab9bf',coding,-.12);for(let i=0;i<4;i++)for(let j=0;j<10;j++){let p=transform([-.50+j*.108,.02,-.32+i*.105],[2.42,1.145,1.23],-.12);box(...p,.080,.025,.072,'#45444f',coding,-.12)}box(2.42,1.152,1.49,.43,.012,.22,'#8b8996',coding,-.12);box(2.38,1.52,.79,1.32,.82,.085,'#33323d',coding,-.12);box(2.38,1.53,.851,1.19,.69,.024,'#141825',coding,-.12,.4);for(let i=0;i<5;i++){for(let j=0;j<10;j++){let p=transform([-.46+j*.095,.18-i*.088,.02],[2.38,1.52,.87],-.12);box(...p,.065,.06,.008,['#45bcbd','#82efb6','#657cdf','#c7a1ff'][(i*11+j*3)%4],coding,-.12,.45)}}box(2.38,1.81,.87,.35,.037,.012,'#b7a9e2',coding,-.12,.65);
-// Coffee table joinery and stitched notebook cover.
+box(2.73,1.08,1.36,1.31,.075,.89,'#6a6975',coding,-.12);box(2.73,1.129,1.36,1.27,.026,.85,'#bab9bf',coding,-.12);for(let i=0;i<4;i++)for(let j=0;j<10;j++){let p=transform([-.50+j*.108,.02,-.32+i*.105],[2.73,1.145,1.36],-.12);box(...p,.080,.025,.072,'#45444f',coding,-.12)}box(2.73,1.152,1.62,.43,.012,.22,'#8b8996',coding,-.12);box(2.69,1.52,.92,1.32,.82,.085,'#33323d',coding,-.12);box(2.69,1.53,.981,1.19,.69,.024,'#141825',coding,-.12,.4);for(let i=0;i<5;i++){for(let j=0;j<10;j++){let p=transform([-.46+j*.095,.18-i*.088,.02],[2.69,1.52,1.00],-.12);box(...p,.065,.06,.008,['#45bcbd','#82efb6','#657cdf','#c7a1ff'][(i*11+j*3)%4],coding,-.12,.45)}}box(2.69,1.81,1.00,.35,.037,.012,'#b7a9e2',coding,-.12,.65);
+// Coffee table joinery.
 for(const x of [1.75,3.71])rawBox(x,.94,1.36,.045,.095,1.59,'#795b40',coding);
 rawBox(2.73,.94,2.16,2.10,.095,.045,'#7f6045',coding);
-rawBox(1.92,1.041,1.66,.37,.028,.33,'#b6b0a2',coding,.09);
-rawBox(1.92,1.073,1.66,.39,.028,.35,'#5f7269',coding,.09);
-// Compact vintage rotary telephone, set low on the table to leave the laptop visible.
-const telCenter=[3.39,1.025,1.86],telAngle=.09;
+// Independent round contact side table, in the open area in front of the globe.
+// The table and telephone share the Contact ID so the entire station responds to hover.
+const contactTableX=-2.57,contactTableZ=2.38;
+for(let i=0;i<3;i++){const a=.40+i*Math.PI*2/3,dx=Math.cos(a),dz=Math.sin(a);
+ beam([contactTableX+dx*.31,.91,contactTableZ+dz*.31],[contactTableX+dx*.47,.08,contactTableZ+dz*.47],.105,'#393134',contact);
+}
+cyl(contactTableX,.900,contactTableZ,.49,.49,.075,'#795b40',contact,36);
+cyl(contactTableX,.960,contactTableZ,.60,.60,.115,'#987049',contact,48);
+cyl(contactTableX,1.022,contactTableZ,.585,.585,.018,'#be9a72',contact,48);
+const telCenter=[contactTableX,1.035,contactTableZ],telAngle=.40;
 function telPoint(p){return transform(p,telCenter,telAngle)}
 function telBox(x,y,z,w,h,d,color){box(...telPoint([x,y,z]),w,h,d,color,contact,telAngle)}
 function telSphere(x,y,z,rx,ry,rz,color){sphere(...telPoint([x,y,z]),rx,ry,rz,color,contact,0,20,10)}
@@ -282,8 +288,7 @@ for(let i=0;i<18;i++){const t=i*2*Math.PI/4,u=(i+1)*2*Math.PI/4;
  const b=telPoint([.368+.018*Math.cos(u),.115+.015*Math.sin(u),-.13+(i+1)*.017]);
  beam(a,b,.012,'#253631',contact)
 }
-// Decorative reading material, lamp and a second plant in front left.
-box(1.93,1.053,1.84,.42,.05,.38,'#bf96c0',coding);box(1.93,1.09,1.84,.37,.035,.32,'#e8c6ce',coding);
+// Decorative plant and books on the floor in front left.
 plant(-3.66,2.72,.08,1.22);
 box(-3.45,.16,3.25,.55,.23,.35,'#947cac');box(-3.45,.30,3.25,.50,.08,.31,'#e0bbd1');
 // Raised art on wall + lighting accent.
@@ -323,7 +328,7 @@ const ids=['','projects','skills','experience','demos','coding','systems','conta
 const objectLabels=['','Projects','Skills','Experience','Lab demos','Coding','System design','Contact'];
 const objectHint=document.getElementById('objectHint');
 let hovered=0,hoverTimer=null,hoverPoint=null;
-const focuses={projects:[.55,1.9,-2.3],skills:[-3.05,1.8,-2.5],experience:[2.9,3.0,-3.4],demos:[-2.7,1.3,.8],coding:[2.7,1.5,1.3],systems:[-4.0,2.7,.3],contact:[3.39,1.23,1.86]};
+const focuses={projects:[.55,1.9,-2.3],skills:[-3.05,1.8,-2.5],experience:[2.9,3.0,-3.4],demos:[-2.7,1.3,.8],coding:[2.7,1.5,1.3],systems:[-4.0,2.7,.3],contact:[-2.57,1.15,2.38]};
 function matrixMul(a,b){const out=new Float32Array(16);for(let r=0;r<4;r++)for(let c=0;c<4;c++){let v=0;for(let k=0;k<4;k++)v+=a[k*4+r]*b[c*4+k];out[c*4+r]=v;}return out}
 function lookAt(eye,at){const z=norm(sub(eye,at)),x=norm(cross([0,1,0],z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]);}
 function ortho(r,t,near=1,far=50){return new Float32Array([1/r,0,0,0,0,1/t,0,0,0,0,-2/(far-near),0,0,0,-(far+near)/(far-near),1])}
