@@ -1,74 +1,185 @@
 'use strict';
+// Content is loaded from data/*.json. This file only renders and navigates
+// the portfolio; it contains no personal profile, project or skills data.
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const github='https://github.com/mahisharma02';
-const linkedin='https://www.linkedin.com/in/mahi-sharma-01110a372/';
-const projects=[
-{id:'dhalao',name:'Smart Dhalao Driver App',category:'Full-stack',status:'IIT Delhi internship project',icon:'▦',colors:['#236b53','#112e28'],tech:['React','Supabase','PostgreSQL','Capacitor','GPS'],summary:'An automated waste collection workflow connecting smart dhalao bins with available drivers.',problem:'Manual waste collection schedules do not adapt well to changes in bin fill levels.',solution:'Developed a driver-facing workflow that connects fill-level information with driver availability and GPS-based assignment. Drivers receive notifications, accept assigned trips and submit collection proof.',flow:['Fill-level data','Eligible driver selection','Assignment notification','Collection & proof'],repo:'Smart-Dhalao-Driver-App-SUDS-',demo:'https://smart-dhalao-driver-app-suds.vercel.app',sim:'dhalao'},
-{id:'suds',name:'SUDS Administration Portal',category:'Full-stack',status:'IIT Delhi internship project',icon:'▥',colors:['#26798c','#173c52'],tech:['React','JavaScript','PostgreSQL','Supabase'],summary:'An administrative interface for municipal driver and collection management.',problem:'Waste collection coordinators need centralized visibility into drivers, bins, and assignments.',solution:'The administration portal brings driver approvals, availability, dhalao information and operational records into one management interface.',flow:['Admin authentication','Driver management','Assignment oversight','Operational records'],repo:'SUDS_portal'},
-{id:'sau',name:'SAU Research & Development Portal',category:'Full-stack',status:'Institutional project',icon:'◫',colors:['#315d9e','#192d51'],tech:['HTML','CSS','JavaScript','Data visualization','Backend APIs'],summary:'A visual research and development portal for South Asian University.',problem:'Institutional research information must be discoverable, understandable, and maintainable without direct code edits.',solution:'Designed department-level research pages and graphical presentations of publications, grants, funding, patents, citations and international collaborations. The admin panel is designed to support authorized content updates.',flow:['Research data','Backend APIs','Department pages','Interactive visualizations'],private:true},
-{id:'medikiosk',name:'MediKiosk',category:'AI / ML',status:'Healthcare prototype',icon:'✚',colors:['#258680','#143e40'],tech:['Voice AI','Full-stack','Healthcare'],summary:'An accessible patient case-taking platform designed for pre-consultation workflows.',problem:'Collecting accurate patient histories before doctor consultations can be time-consuming and inaccessible.',solution:'Designed patient and doctor interfaces with multilingual voice/text input, document upload and structured medical summaries. The broader concept includes consent-based access to patient records.',flow:['Patient registration','Voice / text intake','Structured summary','Doctor review'],repo:'SIH_patient_app'},
-{id:'appeal',name:'University Appeal Management App',category:'Full-stack',icon:'◇',colors:['#346bb1','#1a385f'],tech:['Cross-platform','Authentication','RBAC','Workflow automation'],summary:'A centralized platform used by 200+ users to submit appeals, complaints and university requests.',problem:'University requests are often handled through fragmented, manual processes with limited tracking.',solution:'The application design combines student verification, categorized submissions, role-based access, routing to the appropriate departmental office, caretaker, IT team, or other authorized authority, and request status tracking.',flow:['Student authentication','Category & evidence','Role-based routing','Resolution tracking'],sim:'appeal'},
-{id:'premise',name:'PremiseGuard',category:'AI / ML',icon:'⬡',colors:['#a07032','#463318'],tech:['Agentic AI','LLMs','PostgreSQL','Dependency graphs'],summary:'An agentic AI database reliability and preservation agent.',problem:'Database coding agents may assume facts about schemas, dependencies or data that are untrue or stale, causing unsafe changes.',solution:'The agent architecture combines premise capture, executable validation, premise-to-artifact dependency tracing, and selective regeneration or operation blocking when an assumption fails.',flow:['Capture premise','Executable validation','Dependency trace','Block / regenerate'],sim:'premise'}
-];
-// Each panel follows the subject being explored, independently of the studio lighting.
-const projectTones={dhalao:'emerald',suds:'cyan',sau:'indigo',medikiosk:'teal',appeal:'blue',premise:'amber'};
+const panel=$('#panel'),content=$('#panelContent'),overlay=$('#overlay'),world=$('#world'),quick=$('#quick');
 const sectionTones={projects:'cyan',skills:'blue',experience:'amber',demos:'emerald',coding:'green',systems:'orange',contact:'rose',about:'slate'};
 const sections=[
-{id:'projects',label:'Projects',icon:'▣',hint:'Project explorer'},
-{id:'skills',label:'Skills',icon:'▤',hint:'Bookshelf'},
-{id:'experience',label:'Experience',icon:'◈',hint:'Achievement wall'},
-{id:'demos',label:'Lab demos',icon:'◎',hint:'Globe'},
-{id:'coding',label:'Coding',icon:'⌘',hint:'Laptop'},
-{id:'systems',label:'System design',icon:'▧',hint:'Whiteboard'},
-{id:'contact',label:'Contact',icon:'✉',hint:'Contact side table'}
+  {id:'projects',label:'Projects',hint:'Project explorer'},
+  {id:'skills',label:'Skills',hint:'Bookshelf'},
+  {id:'experience',label:'Experience',hint:'Achievement wall'},
+  {id:'demos',label:'Lab demos',hint:'Globe'},
+  {id:'coding',label:'Coding',hint:'Laptop'},
+  {id:'systems',label:'System design',hint:'Whiteboard'},
+  {id:'contact',label:'Contact',hint:'Contact side table'}
 ];
-// Technical skill groups from Mahi's LinkedIn About section.
-const skills=[
-['','Programming','C, C++, Python, JavaScript'],
-['','Web development','HTML, CSS, JavaScript'],
-['','Databases & backend','SQL, PostgreSQL, Supabase'],
-['','Artificial intelligence','Machine Learning, Deep Learning, NLP']
-];
-const panel=$('#panel'),content=$('#panelContent'),overlay=$('#overlay'),world=$('#world'),quick=$('#quick');
-let mode='world',currentSection='',previousFocus=null,filter='All',demo='dhalao';
-const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const heading=(k,t,d='')=>`<div class="panel-head"><div class="section-kicker">${k}</div><h2>${t}</h2>${d?'<p>'+d+'</p>':''}</div>`;
-const tags=arr=>`<div class="tagrow">${arr.map(t=>'<span class="tag">'+escape(t)+'</span>').join('')}</div>`;
-const card=p=>`<button class="project-card" data-project="${p.id}" data-tone="${projectTones[p.id]}"><div class="p-body"><strong>${p.name}</strong><small>${p.tech.join(' · ')}</small><p>${p.summary}</p></div><span class="project-open" aria-hidden="true">›</span></button>`;
-const skillCards=()=>`<div class="skill-grid">${skills.map(([,name,tech])=>`<article class="skill-card"><h3>${name}</h3><p>${tech}</p></article>`).join('')}</div>`;
-const experience=()=>`<div class="timeline"><article><small>June – July 2026</small><h3>Summer Intern · IIT Delhi</h3><p>Centre for Rural Development and Technology (CRDT), in collaboration with the Municipal Corporation of Delhi (MCD).</p><p>Contributed to the Smart Dhalao Management and Automated Waste Collection System, developing driver workflows, GPS-based assignment, notifications and relational database integration.</p>${tags(['React','PostgreSQL','Supabase','GPS','IoT-based workflow'])}<button class="secondary" data-project="dhalao">View internship project</button></article><article><small>Institutional project</small><h3>South Asian University</h3><p>Research & Development portal with department-wise research visualization, interactive statistics and an administrative interface.</p><button class="secondary" data-project="sau">View project</button></article><article><small>University project</small><h3>University Appeal Management App</h3><p>Developed a centralized student appeal and grievance platform used by <strong>200+ users</strong>, supporting categorized submissions, role-based routing and request tracking.</p><button class="secondary" data-project="appeal">View project</button></article></div>`;
-const education=()=>`<article class="education-entry"><h3>South Asian University</h3><p>B.Tech · Computer Science and Engineering</p><small>Third-year student</small></article>`;
-const about=()=>`<div class="info-card"><p>I am a third-year B.Tech Computer Science and Engineering student at South Asian University, with a keen interest in software engineering, full-stack development and artificial intelligence.</p><p>I have hands-on experience working on projects involving full-stack development, database management, machine learning, deep learning and natural language processing (NLP).</p><p>I am strengthening my skills in data structures and algorithms and software development, with a focus on building efficient, scalable solutions to real-world problems. I am passionate about continuous learning, problem-solving and collaboration.</p></div>`;
+let data={profile:null,projects:[],skills:[],experience:[],education:[],contact:[],demos:[]};
+let errors={}, loading=true, loadInProgress=false;
+let mode='world',currentSection='',currentProject='',previousFocus=null,filter='All',demo='';
+const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const supportedTones=['emerald','cyan','blue','indigo','rose','teal','amber','green','orange','slate'];
+const tone=(v,fallback='cyan')=>supportedTones.includes(v)?v:fallback;
+const projectTone=p=>tone(p?.tone);
+const demoTone=d=>tone(d?.tone,projectTone(data.projects.find(p=>p.sim===d?.id)));
+const findProject=id=>data.projects.find(p=>p.id===id);
+const findDemo=id=>data.demos.find(d=>d.id===id);
+const githubProfile=()=>data.contact.find(p=>p.id==='github');
+const heading=(k,t,d='')=>`<div class="panel-head"><div class="section-kicker">${escape(k)}</div><h2>${escape(t)}</h2>${d?'<p>'+escape(d)+'</p>':''}</div>`;
+const tags=arr=>`<div class="tagrow">${(arr||[]).map(t=>'<span class="tag">'+escape(t)+'</span>').join('')}</div>`;
+const link=(label,url,cls='secondary')=>`<a class="${cls}" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)}</a>`;
+function safeUrl(value){try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:''}catch{return ''}}
+function repositoryUrl(p){
+  if(!p.repo)return '';
+  const url=safeUrl(p.repo);if(url)return url;
+  const github=githubProfile();
+  return github && /^[\w.-]+$/.test(p.repo)?github.url.replace(/\/$/,'')+'/'+encodeURIComponent(p.repo):'';
+}
+function dataNote(key,empty='No entries added yet.'){
+  if(loading)return '<div class="note" role="status">Loading information…</div>';
+  if(errors[key])return '<div class="note" role="status">This section could not load. <button class="secondary" data-reload>Retry</button></div>';
+  return '<div class="note">'+escape(empty)+'</div>';
+}
+function highlight(text, phrase){
+  if(!phrase)return escape(text);
+  const i=text.indexOf(phrase);
+  return i<0?escape(text):escape(text.slice(0,i))+'<strong>'+escape(phrase)+'</strong>'+escape(text.slice(i+phrase.length));
+}
+const card=p=>`<button class="project-card" data-project="${escape(p.id)}" data-tone="${projectTone(p)}"><div class="p-body"><strong>${escape(p.name)}</strong><small>${escape(p.tech.join(' · '))}</small><p>${escape(p.summary)}</p></div><span class="project-open" aria-hidden="true">›</span></button>`;
+const skillCards=()=>data.skills.length?`<div class="skill-grid">${data.skills.map(s=>`<article class="skill-card"><h3>${escape(s.name)}</h3><p>${escape(s.items.join(', '))}</p></article>`).join('')}</div>`:dataNote('skills');
+const education=()=>data.education.length?data.education.map(e=>`<article class="education-entry"><h3>${escape(e.institution)}</h3><p>${escape(e.degree)}</p>${e.detail?'<small>'+escape(e.detail)+'</small>':''}</article>`).join(''):dataNote('education');
+const about=()=>data.profile?`<div class="info-card">${data.profile.about.map(p=>'<p>'+escape(p)+'</p>').join('')}</div>`:dataNote('profile');
+function experience(){
+  if(!data.experience.length)return dataNote('experience');
+  return `<div class="timeline">${data.experience.map(e=>`<article><small>${escape(e.period)}</small><h3>${escape(e.title)}</h3>${e.paragraphs.map(p=>'<p>'+highlight(p,e.highlight)+'</p>').join('')}${e.tech?.length?tags(e.tech):''}${e.projectId&&findProject(e.projectId)?`<button class="secondary" data-project="${escape(e.projectId)}">${escape(e.projectButton||'View project')}</button>`:''}</article>`).join('')}</div>`;
+}
+function workflow(p){return p.flow?.length?`<div class="sim-steps">${p.flow.map(x=>'<div class="sim-step">'+escape(x)+'</div>').join('')}</div>`:''}
+function projectGrid(projects){return projects.length?`<div class="project-grid">${projects.map(card).join('')}</div>`:dataNote('projects','No matching projects.')}
 function renderProject(p){
- currentSection='project';panel.dataset.tone=projectTones[p.id];content.innerHTML=`<button class="secondary" data-open="projects">‹ All projects</button><div class="project-title"><div class="section-kicker">${p.category}</div><h2>${p.name}</h2></div><p>${p.summary}</p>${tags(p.tech)}<div class="detail-block"><h3>Problem</h3><p>${p.problem}</p></div><div class="detail-block"><h3>Approach</h3><p>${p.solution}</p></div><div class="detail-block"><h3>System workflow</h3><div class="sim-steps">${p.flow.map(x=>'<div class="sim-step">'+x+'</div>').join('')}</div></div><div class="links">${p.repo?`<a class="primary" href="${github}/${p.repo}" target="_blank" rel="noopener noreferrer">GitHub repository</a>`:''}${p.demo?`<a class="secondary" href="${p.demo}" target="_blank" rel="noopener noreferrer">Live project</a>`:''}${p.sim?`<button class="secondary" data-sim="${p.sim}">Try interactive demo</button>`:''}</div>${p.private?'<div class="note">Institutional source code is not publicly shared.</div>':''}`;
- content.scrollTop=0;
+  currentSection='project';currentProject=p.id;panel.dataset.tone=projectTone(p);
+  const repo=repositoryUrl(p), live=safeUrl(p.demo);
+  content.innerHTML=`<button class="secondary" data-open="projects">‹ All projects</button><div class="project-title"><div class="section-kicker">${escape(p.category)}</div><h2>${escape(p.name)}</h2></div><p>${escape(p.summary)}</p>${tags(p.tech)}${p.problem?`<div class="detail-block"><h3>Problem</h3><p>${escape(p.problem)}</p></div>`:''}${p.solution?`<div class="detail-block"><h3>Approach</h3><p>${escape(p.solution)}</p></div>`:''}${p.flow?.length?`<div class="detail-block"><h3>System workflow</h3>${workflow(p)}</div>`:''}<div class="links">${repo?link('GitHub repository',repo,'primary'):''}${live?link('Live project',live):''}${findDemo(p.sim)?`<button class="secondary" data-sim="${escape(p.sim)}">Try interactive demo</button>`:''}</div>${p.private?'<div class="note">Institutional source code is not publicly shared.</div>':''}`;
+  content.scrollTop=0;
 }
-function renderProjects(){content.innerHTML=heading('','Selected projects')+`<div class="filters">${['All','Full-stack','AI / ML'].map(x=>`<button class="filter ${filter===x?'on':''}" data-filter="${x}">${x}</button>`).join('')}</div><div class="project-grid">${projects.filter(p=>filter==='All'||p.category===filter).map(card).join('')}</div>`;}
+function renderProjects(){
+  const categories=['All',...new Set(data.projects.map(p=>p.category).filter(c=>c!=='All'))];
+  if(!categories.includes(filter))filter='All';
+  content.innerHTML=heading('','Selected projects')+`<div class="filters">${categories.map(x=>`<button class="filter ${filter===x?'on':''}" data-filter="${escape(x)}">${escape(x)}</button>`).join('')}</div>`+projectGrid(data.projects.filter(p=>filter==='All'||p.category===filter));
+}
 function renderDemo(){
- content.innerHTML=heading('','Engineering lab','Explore the engineering workflows through interactive simulations.')+`<div class="demo-tabs">${[['dhalao','Smart Dhalao'],['appeal','Appeal routing'],['premise','PremiseGuard']].map(([id,label])=>`<button data-sim="${id}" data-tone="${projectTones[id]}" class="${demo===id?'on':''}">${label}</button>`).join('')}</div><div class="demo-ui" id="demoBody"></div><div class="note">Illustrative simulation using synthetic data. It does not query production systems or perform real database changes.</div>`;
- const box=$('#demoBody');
- if(demo==='dhalao'){
- box.innerHTML=`<h3>Automated driver assignment</h3><p>Raise the fill level to the example threshold of 80% to trigger a simulated assignment.</p><div class="sim-area"><div><div class="bin"><div class="bin-fill" id="binFill" style="height:35%"></div></div><div class="bin-label">Smart bin</div></div><div><div class="truck" id="truck">▰▱</div><div class="bin-label" id="driverLabel">Driver available</div></div></div><div class="sim-row"><label for="fill">Bin fill level</label><strong id="fillLabel">35%</strong></div><input class="range" id="fill" type="range" min="0" max="100" step="1" value="35"><div class="sim-status" id="fillStatus">Monitoring · Below threshold. No assignment needed.</div><div class="links"><button class="secondary" id="resetSim">Reset simulation</button></div>`;
- const update=()=>{const val=Number($('#fill').value),eligible=val>=80;$('#fillLabel').textContent=val+'%';$('#binFill').style.height=val+'%';$('#binFill').style.background=eligible?'#e5a077':'#63cfa7';$('#truck').classList.toggle('assigned',eligible);$('#driverLabel').textContent=eligible?'Driver assigned':'Driver available';$('#fillStatus').textContent=eligible?'Threshold reached · Simulated nearest eligible driver assigned. Notification ready.':'Monitoring · Below threshold. No assignment needed.';};$('#fill').addEventListener('input',update);$('#resetSim').onclick=()=>{$('#fill').value=35;update()};
- }else if(demo==='appeal'){
- box.innerHTML=`<h3>Route a student appeal</h3><p>Submit a sample request and follow its route to the relevant authority.</p><label class="field">Category<select id="appealCategory"><option value="Departmental Office">Academic / examination</option><option value="Hostel caretaker">Hostel maintenance</option><option value="IT department">Wi-Fi / internet</option><option value="Respective teacher">Medical submission</option><option value="Administration block">Medical reimbursement</option><option value="Assigned staff">Other grievance</option><option value="Assigned staff">Anonymous complaint</option><option value="Departmental Office">Staff & student conduct</option></select></label><label class="field">Sample description<textarea rows="2" id="appealText" placeholder="Describe a fictional issue"></textarea></label><button class="primary" id="sendAppeal">Submit sample appeal</button><div id="appealResult" aria-live="polite"></div>`;
- $('#sendAppeal').onclick=()=>{if(!$('#appealText').value.trim()){$('#appealText').focus();toast('Enter a sample description first.');return;}const who=$('#appealCategory').value;$('#appealResult').innerHTML=`<div class="sim-status">Request received · Routed to <strong>${escape(who)}</strong></div><div class="sim-steps"><div class="sim-step done">Submitted</div><div class="sim-step done">Assigned</div><div class="sim-step current" id="review">Under review</div><div class="sim-step" id="resolved">Resolved</div></div><button class="secondary" id="resolveAppeal">Simulate resolution</button>`;$('#resolveAppeal').onclick=()=>{$('#review').className='sim-step done';$('#resolved').className='sim-step done';$('#resolveAppeal').disabled=true;$('#appealResult .sim-status').textContent='Sample request resolved by '+who+'.'};};
- }else{
- box.innerHTML=`<h3>Validate before changing a database</h3><p>Imagine an agent assumes that a PostgreSQL table contains a column named <code>driver_id</code>.</p><label class="field">Simulated schema<select id="schema"><option value="missing">Column missing or renamed</option><option value="present">Column exists</option></select></label><pre class="terminal" style="min-height:0">premise: drivers.driver_id exists\ncheck: information_schema.columns\neffect: migration depends on premise</pre><button class="primary" id="validate">Run premise validation</button><div id="validation" aria-live="polite"></div>`;
- $('#validate').onclick=()=>{let missing=$('#schema').value==='missing';$('#validation').innerHTML=`<div class="sim-steps"><div class="sim-step done">Captured</div><div class="sim-step done">Checked</div><div class="sim-step ${missing?'current':'done'}">${missing?'Invalid premise':'Valid premise'}</div><div class="sim-step ${missing?'current':'done'}">${missing?'Blocked':'Allowed to review'}</div></div><div class="sim-status">${missing?'✕ Migration blocked in this simulation. Mark dependent artifacts stale and selectively regenerate affected work.':'✓ Premise validated. The proposed operation can proceed to further safety review.'}</div>`;};
- }
+  if(!data.demos.length){content.innerHTML=heading('','Engineering lab','Explore the engineering workflows through interactive simulations.')+dataNote('demos');return}
+  const config=findDemo(demo)||data.demos[0];demo=config.id;panel.dataset.tone=demoTone(config);
+  content.innerHTML=heading('','Engineering lab','Explore the engineering workflows through interactive simulations.')+`<div class="demo-tabs">${data.demos.map(d=>`<button data-sim="${escape(d.id)}" data-tone="${demoTone(d)}" class="${demo===d.id?'on':''}">${escape(d.label)}</button>`).join('')}</div><div class="demo-ui" id="demoBody"></div><div class="note">Illustrative simulation using synthetic data. It does not query production systems or perform real database changes.</div>`;
+  window.renderPortfolioDemo(config,$('#demoBody'),{escape,toast});
 }
-function renderCoding(){content.innerHTML=heading('','Coding')+`<div class="contact-list"><a class="contact-item" href="${github}" target="_blank" rel="noopener"><div><strong>GitHub · mahisharma02</strong><small>Public repositories and code</small></div>↗</a></div><h3 style="margin-top:25px">Developer terminal</h3><p>Type a command to explore the portfolio.</p><div class="terminal"><div id="terminalLog">mahi@studio:~$ help\nCommands: about, projects, skills, experience, demos, contact, clear\n</div><form id="cmdForm"><span>$</span><input id="cmd" placeholder="Type a command" aria-label="Terminal command" autocomplete="off" spellcheck="false"></form></div>`;$('#cmdForm').onsubmit=e=>{e.preventDefault();const cmd=$('#cmd').value.trim().toLowerCase();$('#cmd').value='';if(cmd==='clear'){$('#terminalLog').textContent='';return;}if(cmd==='help'){$('#terminalLog').textContent+='\n$ help\nabout, projects, skills, experience, demos, contact, clear\n';return;}if(['about','projects','skills','experience','demos','contact'].includes(cmd)){openSection(cmd);return;}$('#terminalLog').textContent+='\n$ '+cmd+'\nCommand not found. Try help.\n';};}
-function renderSystems(){content.innerHTML=heading('','System architecture')+projects.map(p=>`<article class="detail-block" data-tone="${projectTones[p.id]}"><h3>${p.name}</h3><div class="sim-steps">${p.flow.map(x=>'<div class="sim-step">'+escape(x)+'</div>').join('')}</div><button class="secondary" data-project="${p.id}">Explore project</button></article>`).join('');}
-function renderContact(){content.innerHTML=heading('','Contact')+`<div class="contact-list"><a class="contact-item" href="${linkedin}" target="_blank" rel="noopener noreferrer"><div><strong>LinkedIn</strong><small>Professional profile</small></div>›</a><a class="contact-item" href="${github}" target="_blank" rel="noopener noreferrer"><div><strong>GitHub</strong><small>@mahisharma02</small></div>↗</a><button class="contact-item" id="copyProfile"><div style="text-align:left"><strong>Copy GitHub profile link</strong><small>Share my developer profile</small></div>⧉</button><button class="contact-item" id="viewQuick"><div style="text-align:left"><strong>Quick recruiter view</strong><small>All information in one place</small></div>›</button></div>`;$('#copyProfile').onclick=async()=>{try{await navigator.clipboard.writeText(github);toast('GitHub profile copied.')}catch{toast('GitHub: '+github)}};$('#viewQuick').onclick=()=>{closePanel();setMode('quick')};}
-function openSection(id){if(!sections.some(s=>s.id===id)&&id!=='about')return; if(panel.hidden)previousFocus=document.activeElement;currentSection=id;panel.dataset.tone=id==='demos'?projectTones[demo]:sectionTones[id];overlay.hidden=false;panel.hidden=false;document.body.style.overflow='hidden';$('#backPanel').textContent=mode==='quick'?'‹ Back to portfolio':'‹ Back to studio';switch(id){case'projects':renderProjects();break;case'skills':content.innerHTML=heading('','Technical skills')+skillCards();break;case'experience':content.innerHTML=heading('','Experience')+experience()+`<div class="detail-block education-block"><h3>Education</h3>${education()}</div>`;break;case'demos':renderDemo();break;case'coding':renderCoding();break;case'systems':renderSystems();break;case'contact':renderContact();break;case'about':content.innerHTML=heading('','About Mahi','Computer Science and Engineering')+about();break;}content.scrollTop=0;$('#closePanel').focus({preventScroll:true});window.studioFocus?.(id);}
-function openProject(id){const p=projects.find(x=>x.id===id);if(!p)return;if(panel.hidden){previousFocus=document.activeElement;overlay.hidden=false;panel.hidden=false;document.body.style.overflow='hidden'}renderProject(p);$('#closePanel').focus({preventScroll:true});}
-function closePanel(){panel.hidden=true;overlay.hidden=true;document.body.style.overflow='';currentSection='';window.studioResetFocus?.();previousFocus?.focus?.({preventScroll:true});}
-function setMode(next){mode=next;const q=next==='quick';world.hidden=q;quick.hidden=!q;$('#worldBtn').classList.toggle('active',!q);$('#quickBtn').classList.toggle('active',q);$('#worldBtn').setAttribute('aria-pressed',String(!q));$('#quickBtn').setAttribute('aria-pressed',String(q));if(q){quick.innerHTML=`<section class="quick-hero" data-tone="cyan"><div><h1>Mahi</h1><p class="profile-headline">B.Tech CSE student at South Asian University · Aspiring Software Engineer · AI/ML Enthusiast</p><p class="profile-meta">Former Summer Intern at IIT Delhi · C++ · Python · JavaScript · SQL</p></div><div class="links"><a class="secondary" href="${linkedin}" target="_blank" rel="noopener noreferrer">LinkedIn</a><a class="secondary" href="${github}" target="_blank" rel="noopener noreferrer">GitHub</a><button class="secondary" data-mode="world">3D studio</button></div></section><section class="quick-section" data-tone="amber"><h2>Experience</h2>${experience()}</section><section class="quick-section" data-tone="slate"><h2>Education</h2>${education()}</section><section class="quick-section" data-tone="cyan"><h2>Selected projects</h2><div class="project-grid">${projects.map(card).join('')}</div></section><section class="quick-section" data-tone="blue"><h2>Technical skills</h2>${skillCards()}</section><section class="quick-section" data-tone="slate"><h2>About me</h2>${about()}<div class="links"><button class="secondary" data-open="contact">Contact & profiles</button><button class="secondary" data-open="demos">Interactive engineering demos</button></div></section>`;}else window.studioResize?.();window.scrollTo({top:0,behavior:'instant'});}
-let toastTimer;function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,3200)}
+function renderSystems(){
+  content.innerHTML=heading('','System architecture')+(data.projects.length?data.projects.map(p=>`<article class="detail-block" data-tone="${projectTone(p)}"><h3>${escape(p.name)}</h3>${workflow(p)}<button class="secondary" data-project="${escape(p.id)}">Explore project</button></article>`).join(''):dataNote('projects'));
+}
+function contactLink(p){return `<a class="contact-item" href="${escape(p.url)}" target="_blank" rel="noopener noreferrer"><div><strong>${escape(p.label)}</strong><small>${escape(p.detail||'Professional profile')}</small></div>${p.id==='linkedin'?'›':'↗'}</a>`}
+function renderContact(){
+  const github=githubProfile();
+  content.innerHTML=heading('','Contact')+`<div class="contact-list">${data.contact.length?data.contact.map(contactLink).join(''):dataNote('contact')}${github?'<button class="contact-item" id="copyProfile"><div style="text-align:left"><strong>Copy GitHub profile link</strong><small>Share my developer profile</small></div>⧉</button>':''}<button class="contact-item" id="viewQuick"><div style="text-align:left"><strong>Quick recruiter view</strong><small>All information in one place</small></div>›</button></div>`;
+  if(github)$('#copyProfile').onclick=async()=>{try{await navigator.clipboard.writeText(github.url);toast('GitHub profile copied.')}catch{toast('GitHub: '+github.url)}};
+  $('#viewQuick').onclick=()=>{closePanel();setMode('quick')};
+}
+function renderCoding(){
+  const github=githubProfile(), user=escape(data.profile?.terminalUser||'developer');
+  const commands=['about','projects','skills','experience','demos','contact','clear'];
+  content.innerHTML=heading('','Coding')+(github?`<div class="contact-list"><a class="contact-item" href="${escape(github.url)}" target="_blank" rel="noopener noreferrer"><div><strong>GitHub · ${escape((github.detail||'GitHub').replace(/^@/,''))}</strong><small>Public repositories and code</small></div>↗</a></div>`:dataNote('contact'))+`<h3 style="margin-top:25px">Developer terminal</h3><p>Type a command to explore the portfolio.</p><div class="terminal"><div id="terminalLog">${user}@studio:~$ help\nCommands: ${commands.join(', ')}\n</div><form id="cmdForm"><span>$</span><input id="cmd" placeholder="Type a command" aria-label="Terminal command" autocomplete="off" spellcheck="false"></form></div>`;
+  $('#cmdForm').onsubmit=e=>{e.preventDefault();const cmd=$('#cmd').value.trim().toLowerCase();$('#cmd').value='';if(cmd==='clear'){$('#terminalLog').textContent='';return}if(cmd==='help'){$('#terminalLog').textContent+='\n$ help\n'+commands.join(', ')+'\n';return}if(commands.includes(cmd)){openSection(cmd);return}$('#terminalLog').textContent+='\n$ '+cmd+'\nCommand not found. Try help.\n'};
+}
+function renderSection(id){
+  switch(id){
+    case 'projects':renderProjects();break;
+    case 'skills':content.innerHTML=heading('','Technical skills')+skillCards();break;
+    case 'experience':content.innerHTML=heading('','Experience')+experience()+`<div class="detail-block education-block"><h3>Education</h3>${education()}</div>`;break;
+    case 'demos':renderDemo();break;
+    case 'coding':renderCoding();break;
+    case 'systems':renderSystems();break;
+    case 'contact':renderContact();break;
+    case 'about':content.innerHTML=heading('','About '+(data.profile?.name||'me'),data.profile?.aboutSubtitle||'')+about();break;
+    case 'project':{
+      const p=findProject(currentProject);
+      if(p)renderProject(p);
+      else content.innerHTML=heading('','Project')+dataNote('projects','This project is no longer listed.')+'<button class="secondary" data-open="projects">‹ All projects</button>';
+      break;
+    }
+  }
+}
+function showPanel(){
+  if(panel.hidden)previousFocus=document.activeElement;
+  overlay.hidden=false;panel.hidden=false;document.body.style.overflow='hidden';
+  $('#backPanel').textContent=mode==='quick'?'‹ Back to portfolio':'‹ Back to studio';
+}
+function openSection(id){
+  if(!sections.some(s=>s.id===id)&&id!=='about')return;
+  currentSection=id;currentProject='';panel.dataset.tone=id==='demos'?demoTone(findDemo(demo)):sectionTones[id];
+  showPanel();renderSection(id);
+  content.scrollTop=0;$('#closePanel').focus({preventScroll:true});window.studioFocus?.(id);
+}
+function openProject(id){
+  currentSection='project';currentProject=id;showPanel();panel.dataset.tone=projectTone(findProject(id));
+  renderSection('project');$('#closePanel').focus({preventScroll:true});
+}
+function closePanel(){
+  panel.hidden=true;overlay.hidden=true;document.body.style.overflow='';currentSection='';currentProject='';
+  window.studioResetFocus?.();previousFocus?.focus?.({preventScroll:true});
+}
+function renderQuick(){
+  const p=data.profile;
+  quick.innerHTML=`<section class="quick-hero" data-tone="cyan"><div><h1>${escape(p?.name||'Portfolio')}</h1>${p?`<p class="profile-headline">${escape(p.quickHeadline)}</p><p class="profile-meta">${escape(p.quickMeta)}</p>`:dataNote('profile')}</div><div class="links">${data.contact.filter(c=>c.header).map(c=>link(c.label,c.url)).join('')}<button class="secondary" data-mode="world">3D studio</button></div></section><section class="quick-section" data-tone="amber"><h2>Experience</h2>${experience()}</section><section class="quick-section" data-tone="slate"><h2>Education</h2>${education()}</section><section class="quick-section" data-tone="cyan"><h2>Selected projects</h2>${projectGrid(data.projects)}</section><section class="quick-section" data-tone="blue"><h2>Technical skills</h2>${skillCards()}</section><section class="quick-section" data-tone="slate"><h2>About me</h2>${about()}<div class="links"><button class="secondary" data-open="contact">Contact & profiles</button><button class="secondary" data-open="demos">Interactive engineering demos</button></div></section>`;
+}
+function setMode(next){
+  mode=next;const q=next==='quick';world.hidden=q;quick.hidden=!q;
+  $('#worldBtn').classList.toggle('active',!q);$('#quickBtn').classList.toggle('active',q);
+  $('#worldBtn').setAttribute('aria-pressed',String(!q));$('#quickBtn').setAttribute('aria-pressed',String(q));
+  if(q)renderQuick();else window.studioResize?.();window.scrollTo({top:0,behavior:'instant'});
+}
+function applyProfile(){
+  const p=data.profile;
+  $('#profileName').textContent=p?.name||'Portfolio';
+  $('#profileHeadline').textContent=p?.headline||'Explore my engineering portfolio';
+  document.title=p?p.name+' · Engineering World':'Engineering Portfolio';
+  const desc=document.querySelector('meta[name="description"]');
+  if(p&&desc)desc.content='Explore '+p.name+'’s interactive engineering portfolio in a virtual 3D studio.';
+  const header=$('.header-right');
+  header.querySelectorAll('[data-profile-link]').forEach(a=>a.remove());
+  const links=data.contact.filter(c=>c.header).map(c=>`<a class="github-link ${c.id==='linkedin'?'linkedin-link':''}" data-profile-link href="${escape(c.url)}" target="_blank" rel="noopener noreferrer">${escape(c.label)}</a>`).join('');
+  header.insertAdjacentHTML('afterbegin',links);
+}
+async function reloadData(){
+  if(loadInProgress)return;
+  loadInProgress=true;loading=true;
+  const result=await window.loadPortfolioData();
+  data=result.data;errors=result.errors;loading=false;loadInProgress=false;
+  if(!findDemo(demo))demo=data.demos[0]?.id||'';
+  applyProfile();
+  if(mode==='quick')renderQuick();
+  if(!panel.hidden&&currentSection)renderSection(currentSection);
+}
+let toastTimer;
+function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,3200)}
 window.openSection=openSection;window.portfolioSections=sections;
 $('#dock').innerHTML=sections.map(s=>`<button data-open="${s.id}" title="${s.hint}">${s.label}</button>`).join('');
-document.addEventListener('click',e=>{const el=e.target.closest('[data-open],[data-project],[data-filter],[data-sim],[data-mode]');if(!el)return;if(el.dataset.open)openSection(el.dataset.open);if(el.dataset.project)openProject(el.dataset.project);if(el.dataset.filter){filter=el.dataset.filter;renderProjects()}if(el.dataset.sim){demo=el.dataset.sim;openSection('demos')}if(el.dataset.mode)setMode(el.dataset.mode)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){closePanel();return}if(e.key==='Tab'&&!panel.hidden){const els=[...panel.querySelectorAll('a[href],button:not([disabled]),input,textarea,select,[tabindex="0"]')].filter(x=>!x.hidden&&x.offsetParent!==null);if(els.length&&e.shiftKey&&document.activeElement===els[0]){e.preventDefault();els.at(-1).focus()}else if(els.length&&!e.shiftKey&&document.activeElement===els.at(-1)){e.preventDefault();els[0].focus()}}if(e.key==='Enter'&&e.target.matches('[data-open][tabindex="0"]'))openSection(e.target.dataset.open)});
-$('#closePanel').onclick=closePanel;$('#backPanel').onclick=closePanel;overlay.onclick=closePanel;$('#worldBtn').onclick=()=>setMode('world');$('#quickBtn').onclick=()=>setMode('quick');$('#home').onclick=e=>{e.preventDefault();setMode('world')};
-let day=false;$('#themeBtn').onclick=()=>{day=!day;document.body.classList.toggle('day',day);$('#themeBtn').textContent=day?'☀':'☾';$('#lightingLabel').textContent=day?'Daylight':'Studio lighting';window.studioLighting?.(day);};
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-open],[data-project],[data-filter],[data-sim],[data-mode],[data-reload]');if(!el)return;
+  if(el.hasAttribute('data-reload')){reloadData();return}
+  if(el.dataset.open)openSection(el.dataset.open);
+  if(el.dataset.project)openProject(el.dataset.project);
+  if(el.dataset.filter){filter=el.dataset.filter;renderProjects()}
+  if(el.dataset.sim){demo=el.dataset.sim;openSection('demos')}
+  if(el.dataset.mode)setMode(el.dataset.mode);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!panel.hidden){closePanel();return}
+  if(e.key==='Tab'&&!panel.hidden){
+    const els=[...panel.querySelectorAll('a[href],button:not([disabled]),input,textarea,select,[tabindex="0"]')].filter(x=>!x.hidden&&x.offsetParent!==null);
+    if(els.length&&e.shiftKey&&document.activeElement===els[0]){e.preventDefault();els.at(-1).focus()}
+    else if(els.length&&!e.shiftKey&&document.activeElement===els.at(-1)){e.preventDefault();els[0].focus()}
+  }
+  if(e.key==='Enter'&&e.target.matches('[data-open][tabindex="0"]'))openSection(e.target.dataset.open);
+});
+$('#closePanel').onclick=closePanel;$('#backPanel').onclick=closePanel;overlay.onclick=closePanel;
+$('#worldBtn').onclick=()=>setMode('world');$('#quickBtn').onclick=()=>setMode('quick');$('#home').onclick=e=>{e.preventDefault();setMode('world')};
+let day=false;
+$('#themeBtn').onclick=()=>{day=!day;document.body.classList.toggle('day',day);$('#themeBtn').textContent=day?'☀':'☾';$('#lightingLabel').textContent=day?'Daylight':'Studio lighting';window.studioLighting?.(day)};
+reloadData();

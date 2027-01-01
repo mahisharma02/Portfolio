@@ -1,0 +1,141 @@
+[
+  {
+    "id": "dhalao",
+    "name": "Smart Dhalao Driver App",
+    "category": "Full-stack",
+    "status": "IIT Delhi internship project",
+    "tech": [
+      "React",
+      "Supabase",
+      "PostgreSQL",
+      "Capacitor",
+      "GPS"
+    ],
+    "summary": "An automated waste collection workflow connecting smart dhalao bins with available drivers.",
+    "problem": "Manual waste collection schedules do not adapt well to changes in bin fill levels.",
+    "solution": "Developed a driver-facing workflow that connects fill-level information with driver availability and GPS-based assignment. Drivers receive notifications, accept assigned trips and submit collection proof.",
+    "flow": [
+      "Fill-level data",
+      "Eligible driver selection",
+      "Assignment notification",
+      "Collection & proof"
+    ],
+    "repo": "Smart-Dhalao-Driver-App-SUDS-",
+    "demo": "https://smart-dhalao-driver-app-suds.vercel.app",
+    "sim": "dhalao",
+    "tone": "emerald"
+  },
+  {
+    "id": "suds",
+    "name": "SUDS Administration Portal",
+    "category": "Full-stack",
+    "status": "IIT Delhi internship project",
+    "tech": [
+      "React",
+      "JavaScript",
+      "PostgreSQL",
+      "Supabase"
+    ],
+    "summary": "An administrative interface for municipal driver and collection management.",
+    "problem": "Waste collection coordinators need centralized visibility into drivers, bins, and assignments.",
+    "solution": "The administration portal brings driver approvals, availability, dhalao information and operational records into one management interface.",
+    "flow": [
+      "Admin authentication",
+      "Driver management",
+      "Assignment oversight",
+      "Operational records"
+    ],
+    "repo": "SUDS_portal",
+    "tone": "cyan"
+  },
+  {
+    "id": "sau",
+    "name": "SAU Research & Development Portal",
+    "category": "Full-stack",
+    "status": "Institutional project",
+    "tech": [
+      "HTML",
+      "CSS",
+      "JavaScript",
+      "Data visualization",
+      "Backend APIs"
+    ],
+    "summary": "A visual research and development portal for South Asian University.",
+    "problem": "Institutional research information must be discoverable, understandable, and maintainable without direct code edits.",
+    "solution": "Designed department-level research pages and graphical presentations of publications, grants, funding, patents, citations and international collaborations. The admin panel is designed to support authorized content updates.",
+    "flow": [
+      "Research data",
+      "Backend APIs",
+      "Department pages",
+      "Interactive visualizations"
+    ],
+    "private": true,
+    "tone": "indigo"
+  },
+  {
+    "id": "medikiosk",
+    "name": "MediKiosk",
+    "category": "AI / ML",
+    "status": "Healthcare prototype",
+    "tech": [
+      "Voice AI",
+      "Full-stack",
+      "Healthcare"
+    ],
+    "summary": "An accessible patient case-taking platform designed for pre-consultation workflows.",
+    "problem": "Collecting accurate patient histories before doctor consultations can be time-consuming and inaccessible.",
+    "solution": "Designed patient and doctor interfaces with multilingual voice/text input, document upload and structured medical summaries. The broader concept includes consent-based access to patient records.",
+    "flow": [
+      "Patient registration",
+      "Voice / text intake",
+      "Structured summary",
+      "Doctor review"
+    ],
+    "repo": "SIH_patient_app",
+    "tone": "teal"
+  },
+  {
+    "id": "appeal",
+    "name": "University Appeal Management App",
+    "category": "Full-stack",
+    "tech": [
+      "Cross-platform",
+      "Authentication",
+      "RBAC",
+      "Workflow automation"
+    ],
+    "summary": "A centralized platform used by 200+ users to submit appeals, complaints and university requests.",
+    "problem": "University requests are often handled through fragmented, manual processes with limited tracking.",
+    "solution": "The application design combines student verification, categorized submissions, role-based access, routing to the appropriate departmental office, caretaker, IT team, or other authorized authority, and request status tracking.",
+    "flow": [
+      "Student authentication",
+      "Category & evidence",
+      "Role-based routing",
+      "Resolution tracking"
+    ],
+    "sim": "appeal",
+    "tone": "blue"
+  },
+  {
+    "id": "premise",
+    "name": "PremiseGuard",
+    "category": "AI / ML",
+    "tech": [
+      "Agentic AI",
+      "LLMs",
+      "PostgreSQL",
+      "Dependency graphs"
+    ],
+    "summary": "An agentic AI database reliability and preservation agent.",
+    "problem": "Database coding agents may assume facts about schemas, dependencies or data that are untrue or stale, causing unsafe changes.",
+    "solution": "The agent architecture combines premise capture, executable validation, premise-to-artifact dependency tracing, and selective regeneration or operation blocking when an assumption fails.",
+    "flow": [
+      "Capture premise",
+      "Executable validation",
+      "Dependency trace",
+      "Block / regenerate"
+    ],
+    "sim": "premise",
+    "tone": "amber"
+  }
+]

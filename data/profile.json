@@ -1,0 +1,13 @@
+{
+  "name": "Mahi",
+  "headline": "B.Tech CSE · Aspiring Software Engineer · AI/ML",
+  "quickHeadline": "B.Tech CSE student at South Asian University · Aspiring Software Engineer · AI/ML Enthusiast",
+  "quickMeta": "Former Summer Intern at IIT Delhi · C++ · Python · JavaScript · SQL",
+  "terminalUser": "mahi",
+  "about": [
+    "I am a third-year B.Tech Computer Science and Engineering student at South Asian University, with a keen interest in software engineering, full-stack development and artificial intelligence.",
+    "I have hands-on experience working on projects involving full-stack development, database management, machine learning, deep learning and natural language processing (NLP).",
+    "I am strengthening my skills in data structures and algorithms and software development, with a focus on building efficient, scalable solutions to real-world problems. I am passionate about continuous learning, problem-solving and collaboration."
+  ],
+  "aboutSubtitle": "Computer Science and Engineering"
+}

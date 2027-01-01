@@ -1,0 +1,35 @@
+[
+  {
+    "name": "Programming",
+    "items": [
+      "C",
+      "C++",
+      "Python",
+      "JavaScript"
+    ]
+  },
+  {
+    "name": "Web development",
+    "items": [
+      "HTML",
+      "CSS",
+      "JavaScript"
+    ]
+  },
+  {
+    "name": "Databases & backend",
+    "items": [
+      "SQL",
+      "PostgreSQL",
+      "Supabase"
+    ]
+  },
+  {
+    "name": "Artificial intelligence",
+    "items": [
+      "Machine Learning",
+      "Deep Learning",
+      "NLP"
+    ]
+  }
+]

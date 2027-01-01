@@ -1,0 +1,16 @@
+[
+  {
+    "id": "linkedin",
+    "label": "LinkedIn",
+    "detail": "Professional profile",
+    "url": "https://www.linkedin.com/in/mahi-sharma-01110a372/",
+    "header": true
+  },
+  {
+    "id": "github",
+    "label": "GitHub",
+    "detail": "@mahisharma02",
+    "url": "https://github.com/mahisharma02",
+    "header": true
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "period": "June – July 2026",
+    "title": "Summer Intern · IIT Delhi",
+    "paragraphs": [
+      "Centre for Rural Development and Technology (CRDT), in collaboration with the Municipal Corporation of Delhi (MCD).",
+      "Contributed to the Smart Dhalao Management and Automated Waste Collection System, developing driver workflows, GPS-based assignment, notifications and relational database integration."
+    ],
+    "tech": [
+      "React",
+      "PostgreSQL",
+      "Supabase",
+      "GPS",
+      "IoT-based workflow"
+    ],
+    "projectId": "dhalao",
+    "projectButton": "View internship project"
+  },
+  {
+    "period": "Institutional project",
+    "title": "South Asian University",
+    "paragraphs": [
+      "Research & Development portal with department-wise research visualization, interactive statistics and an administrative interface."
+    ],
+    "projectId": "sau",
+    "projectButton": "View project"
+  },
+  {
+    "period": "University project",
+    "title": "University Appeal Management App",
+    "paragraphs": [
+      "Developed a centralized student appeal and grievance platform used by 200+ users, supporting categorized submissions, role-based routing and request tracking."
+    ],
+    "highlight": "200+ users",
+    "projectId": "appeal",
+    "projectButton": "View project"
+  }
+]

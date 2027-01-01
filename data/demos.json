@@ -1,0 +1,75 @@
+[
+  {
+    "id": "dhalao",
+    "label": "Smart Dhalao",
+    "type": "bin-assignment",
+    "tone": "emerald",
+    "title": "Automated driver assignment",
+    "description": "Raise the fill level to the example threshold of {threshold}% to trigger a simulated assignment.",
+    "initialFill": 35,
+    "threshold": 80
+  },
+  {
+    "id": "appeal",
+    "label": "Appeal routing",
+    "type": "appeal-routing",
+    "tone": "blue",
+    "title": "Route a student appeal",
+    "description": "Submit a sample request and follow its route to the relevant authority.",
+    "categories": [
+      {
+        "name": "Academic / examination",
+        "authority": "Departmental Office"
+      },
+      {
+        "name": "Hostel maintenance",
+        "authority": "Hostel caretaker"
+      },
+      {
+        "name": "Wi-Fi / internet",
+        "authority": "IT department"
+      },
+      {
+        "name": "Medical submission",
+        "authority": "Respective teacher"
+      },
+      {
+        "name": "Medical reimbursement",
+        "authority": "Administration block"
+      },
+      {
+        "name": "Other grievance",
+        "authority": "Assigned staff"
+      },
+      {
+        "name": "Anonymous complaint",
+        "authority": "Assigned staff"
+      },
+      {
+        "name": "Staff & student conduct",
+        "authority": "Departmental Office"
+      }
+    ]
+  },
+  {
+    "id": "premise",
+    "label": "PremiseGuard",
+    "type": "premise-validation",
+    "tone": "amber",
+    "title": "Validate before changing a database",
+    "description": "Imagine an agent assumes that a PostgreSQL table contains a column named driver_id.",
+    "premise": "drivers.driver_id exists",
+    "check": "information_schema.columns",
+    "effect": "migration depends on premise",
+    "schemaChoices": [
+      {
+        "value": "missing",
+        "label": "Column missing or renamed"
+      },
+      {
+        "value": "present",
+        "label": "Column exists"
+      }
+    ]
+  }
+]
