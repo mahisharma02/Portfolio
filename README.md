@@ -16,7 +16,7 @@ I am a third-year B.Tech Computer Science and Engineering student at South Asian
 - Click the globe for interactive engineering demonstrations.
 - Click the laptop for coding information and terminal commands.
 - Click the whiteboard for system architecture.
-- Click the standing envelope on the coffee table to find professional profiles.
+- Click the rotary telephone on the coffee table to find professional profiles.
 - Drag to orbit, scroll or use the camera controls to zoom, and use the lighting toggle to change ambiance.
 - Choose Quick Portfolio for a compact, text-first recruiter-friendly view.
 

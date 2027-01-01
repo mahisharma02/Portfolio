@@ -20,7 +20,7 @@ const sections=[
 {id:'demos',label:'Lab demos',icon:'◎',hint:'Globe'},
 {id:'coding',label:'Coding',icon:'⌘',hint:'Laptop'},
 {id:'systems',label:'System design',icon:'▧',hint:'Whiteboard'},
-{id:'contact',label:'Contact',icon:'✉',hint:'Standing envelope'}
+{id:'contact',label:'Contact',icon:'✉',hint:'Desk telephone'}
 ];
 // Technical skill groups from Mahi's LinkedIn About section.
 const skills=[
