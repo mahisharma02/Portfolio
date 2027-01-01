@@ -16,14 +16,14 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform float uPass;uniform float uDay;uniform sampler2D uShadow;uniform float uShadows;uniform vec3 uEye;uniform float uShadowRes;
+uniform float uPass;uniform float uDay;uniform float uHover;uniform sampler2D uShadow;uniform float uShadows;uniform vec3 uEye;uniform float uShadowRes;
 varying vec3 vPos;varying vec3 vNormal;varying vec3 vColor;varying vec4 vLight;varying vec3 vProps;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),u.x),u.y);}
 float unpackDepth(vec4 c){return c.r+c.g/255.0;}
 float shadow(vec3 n,vec3 light){if(uShadows<.5)return 1.;vec3 q=vLight.xyz/vLight.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z<0.||q.z>1.)return 1.;float bias=max(.0024*(1.-dot(n,light)),.0015);float val=0.;float stepSize=2.8/uShadowRes;for(int i=-1;i<=1;i++){for(int j=-1;j<=1;j++){float d=unpackDepth(texture2D(uShadow,q.xy+vec2(float(i),float(j))*stepSize));val+=(q.z-bias<=d)?1.:0.;}}return .28+.72*val/9.;}
 void main(){
- if(uPass>2.5){vec3 nn=normalize(vNormal);float d=clamp((length(uEye-vPos)-12.)/24.,.035,.985);gl_FragColor=vec4(nn*.5+.5,d);return;}
+ if(uPass>2.5){vec3 nn=normalize(vNormal);float d=clamp((length(uEye-vPos)-12.)/24.,.035,.985);float selected=step(.5,uHover)*(1.-step(.5,abs(vProps.x-uHover)));gl_FragColor=vec4(nn*.5+.5,d*.48+.5*selected);return;}
  if(uPass>1.5){float d=min(gl_FragCoord.z,.9999);vec2 enc=fract(d*vec2(1.,255.));enc.x-=enc.y/255.;gl_FragColor=vec4(enc,0.,1.);return;}
  if(uPass>.5){gl_FragColor=vec4(vProps.x/255.,0.,0.,1.);return;}
  vec3 n=normalize(vNormal),light=normalize(vec3(.48,.91,.66)),view=normalize(uEye-vPos);
@@ -283,10 +283,13 @@ const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferDa
 const sceneAttributes=[['aPos',3,0],['aNormal',3,3],['aColor',3,6],['aId',1,9],['aEmit',1,10],['aMaterial',1,11]].map(([name,size,offset])=>[gl.getAttribLocation(program,name),size,offset]).filter(([loc])=>loc>=0);
 function bindScene(){gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);for(const [loc,size,offset] of sceneAttributes){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,48,offset*4)}}
 bindScene();
-const un=name=>gl.getUniformLocation(program,name),vpLoc=un('uVP'),dayLoc=un('uDay'),passLoc=un('uPass'),lightLoc=un('uLightVP'),eyeLoc=un('uEye'),shadowLoc=un('uShadow'),enableShadowLoc=un('uShadows'),resLoc=un('uShadowRes');
+const un=name=>gl.getUniformLocation(program,name),vpLoc=un('uVP'),dayLoc=un('uDay'),passLoc=un('uPass'),lightLoc=un('uLightVP'),eyeLoc=un('uEye'),shadowLoc=un('uShadow'),enableShadowLoc=un('uShadows'),resLoc=un('uShadowRes'),hoverLoc=un('uHover');
 gl.enable(gl.DEPTH_TEST);gl.disable(gl.DITHER);gl.clearColor(0,0,0,0);
 let yaw=.66,pitch=.34,zoom=1,w=1,h=1,day=0,focus=null,baseTarget=[0,1.05,-.08],target=[...baseTarget],goalTarget=[...baseTarget],goalZoom=1,goalYaw=.66,goalPitch=.34,vp=null,eye=[0,0,1],dirty=true,raf=null;
 const ids=['','projects','skills','experience','demos','coding','systems','contact'];
+const objectLabels=['','Projects','Skills','Experience','Lab demos','Coding','System design','Contact'];
+const objectHint=document.getElementById('objectHint');
+let hovered=0,hoverTimer=null,hoverPoint=null;
 const focuses={projects:[.55,1.9,-2.3],skills:[-3.05,1.8,-2.5],experience:[2.9,3.0,-3.4],demos:[-2.7,1.3,.8],coding:[2.7,1.5,1.3],systems:[-4.0,2.7,.3],contact:[3.3,1.1,1.8]};
 function matrixMul(a,b){const out=new Float32Array(16);for(let r=0;r<4;r++)for(let c=0;c<4;c++){let v=0;for(let k=0;k<4;k++)v+=a[k*4+r]*b[c*4+k];out[c*4+r]=v;}return out}
 function lookAt(eye,at){const z=norm(sub(eye,at)),x=norm(cross([0,1,0],z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]);}
@@ -328,16 +331,19 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D uColor,uGeometry;uniform vec2 uTexel;uniform float uDpr,uPaperDay;
+uniform sampler2D uColor,uGeometry;uniform vec2 uTexel;uniform float uDpr,uPaperDay,uHasHover;
 varying vec2 uv;
 float grey(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 float rnd(vec2 p){p=mod(p,vec2(149.,131.));return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float grain(vec2 p){vec2 i=floor(p),f=fract(p);vec2 t=f*f*(3.-2.*f);return mix(mix(rnd(i),rnd(i+vec2(1.,0.)),t.x),mix(rnd(i+vec2(0.,1.)),rnd(i+vec2(1.,1.)),t.x),t.y);}
+// The upper half of the geometry alpha channel marks the hovered object.
+float hoverMask(vec4 g){return step(.5,g.a);}
+float geometryDepth(vec4 g){return (g.a-.5*hoverMask(g))/.48;}
 float contour(vec4 c,vec4 d,vec4 a,vec4 b){
  float boundary=abs(c.a-d.a);
  float both=step(.01,min(c.a,d.a));
  float normalEdge=length(a.rgb-b.rgb);
- float depthEdge=abs(a.a-b.a);
+ float depthEdge=abs(geometryDepth(a)-geometryDepth(b));
  float colorEdge=length(c.rgb-d.rgb);
  return max(boundary,max(smoothstep(.10,.52,normalEdge),max(smoothstep(.012,.062,depthEdge),smoothstep(.09,.45,colorEdge)*.77))*both);
 }
@@ -355,15 +361,25 @@ void main(){
  vec4 lg=texture2D(uGeometry,uv-dx),rg=texture2D(uGeometry,uv+dx),tg=texture2D(uGeometry,uv+dy),bg=texture2D(uGeometry,uv-dy);
  float edge=max(max(contour(c,l,g,lg),contour(c,r,g,rg)),max(contour(c,t,g,tg),contour(c,b,g,bg)));
  float silhouette=max(max(l.a,r.a),max(t.a,b.a));
- if(c.a<.01){gl_FragColor=vec4(.18,.16,.14,silhouette*edge*.65);return;}
+ // Keep the highlight on the actual visible mesh, even as the camera moves.
+ float selected=0.,boundary=0.,outside=0.;
+ if(uHasHover>.5){
+ selected=hoverMask(g);
+ float nearSelected=max(max(hoverMask(lg),hoverMask(rg)),max(hoverMask(tg),hoverMask(bg)));
+ float farSelected=max(max(hoverMask(texture2D(uGeometry,uv-dx*2.2)),hoverMask(texture2D(uGeometry,uv+dx*2.2))),max(hoverMask(texture2D(uGeometry,uv-dy*2.2)),hoverMask(texture2D(uGeometry,uv+dy*2.2))));
+ boundary=max(max(abs(selected-hoverMask(lg)),abs(selected-hoverMask(rg))),max(abs(selected-hoverMask(tg)),abs(selected-hoverMask(bg))));
+ outside=(1.-selected)*max(nearSelected,farSelected*.56);
+ }
+ vec3 hoverInk=vec3(.10,.39,.43);
+ if(c.a<.01){float a=max(silhouette*edge*.65,outside*.88);gl_FragColor=vec4(mix(vec3(.18,.16,.14),hoverInk,outside),a);return;}
  float lum=grey(c.rgb);
  float shade=clamp(1.-lum,0.,1.);
  float grit=grain(p*1.25),tooth=rnd(floor(p*1.7));
  vec3 paper=mix(vec3(.969,.945,.889),vec3(.989,.974,.936),uPaperDay);
  vec3 graphite=vec3(.20,.19,.17);
- // Delicate, low-saturation colored pencil tint, with room for the paper to show.
- vec3 pigment=mix(vec3(lum),c.rgb,.31);
- vec3 wash=paper-(1.-pigment)*(.28+.24*shade);
+ // Richer colored pencil pigment while the original hatching and paper show through.
+ vec3 pigment=clamp(vec3(lum)+(c.rgb-vec3(lum))*1.72,0.,1.);
+ vec3 wash=paper-(1.-pigment)*(.49+.22*shade);
  float strokes=hatch(p,vec2(.68,.74),5.1,.51)*smoothstep(.09,.64,shade)*.46;
  strokes+=hatch(p,vec2(-.77,.64),6.4,.46)*smoothstep(.42,.88,shade)*.43;
  strokes+=hatch(p,vec2(.95,.31),3.6,.3)*smoothstep(.69,.96,shade)*.24;
@@ -372,12 +388,15 @@ void main(){
  // Vary carbon deposition along edges to avoid a sterile vector outline.
  float ink=edge*(.65+.30*grain(p*.72));
  wash=mix(wash,graphite,clamp(ink,0.,.94));
+ // A light teal pencil wash and a slightly thicker ink contour mark interactivity.
+ wash=mix(wash,vec3(.73,.91,.88),selected*.16);
+ wash=mix(wash,hoverInk,clamp(max(boundary*.87,outside*.79),0.,.92));
  gl_FragColor=vec4(clamp(wash,0.,1.),c.a);
 }`;
 const pencilProgram=gl.createProgram();gl.attachShader(pencilProgram,shader(gl.VERTEX_SHADER,pencilVS));gl.attachShader(pencilProgram,shader(gl.FRAGMENT_SHADER,pencilFS));gl.linkProgram(pencilProgram);if(!gl.getProgramParameter(pencilProgram,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pencilProgram));
 const screenLoc=gl.getAttribLocation(pencilProgram,'aScreen'),screenBuffer=gl.createBuffer();
 gl.bindBuffer(gl.ARRAY_BUFFER,screenBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-const pencilUn={color:gl.getUniformLocation(pencilProgram,'uColor'),geometry:gl.getUniformLocation(pencilProgram,'uGeometry'),texel:gl.getUniformLocation(pencilProgram,'uTexel'),dpr:gl.getUniformLocation(pencilProgram,'uDpr'),day:gl.getUniformLocation(pencilProgram,'uPaperDay')};
+const pencilUn={color:gl.getUniformLocation(pencilProgram,'uColor'),geometry:gl.getUniformLocation(pencilProgram,'uGeometry'),texel:gl.getUniformLocation(pencilProgram,'uTexel'),dpr:gl.getUniformLocation(pencilProgram,'uDpr'),day:gl.getUniformLocation(pencilProgram,'uPaperDay'),hover:gl.getUniformLocation(pencilProgram,'uHasHover')};
 const pencilFbo=gl.createFramebuffer(),pencilColor=gl.createTexture(),pencilGeometry=gl.createTexture(),pencilDepth=gl.createRenderbuffer();
 let pencilW=0,pencilH=0,pencilReady=false;
 function preparePencil(){
@@ -397,14 +416,14 @@ function render(picking=false){
  gl.activeTexture(gl.TEXTURE0);gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);
  gl.bindFramebuffer(gl.FRAMEBUFFER,usePencil?pencilFbo:null);
  if(usePencil)gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,pencilColor,0);
- gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);gl.uniform1f(dayLoc,day);gl.uniform1f(passLoc,picking?1:0);gl.drawArrays(gl.TRIANGLES,0,count);
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(vpLoc,false,vp);gl.uniform3fv(eyeLoc,eye);gl.uniform1f(dayLoc,day);gl.uniform1f(hoverLoc,hovered);gl.uniform1f(passLoc,picking?1:0);gl.drawArrays(gl.TRIANGLES,0,count);
  if(!usePencil)return;
  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,pencilGeometry,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(passLoc,3);gl.drawArrays(gl.TRIANGLES,0,count);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);gl.clear(gl.COLOR_BUFFER_BIT);for(const [loc] of sceneAttributes)gl.disableVertexAttribArray(loc);
  gl.useProgram(pencilProgram);gl.bindBuffer(gl.ARRAY_BUFFER,screenBuffer);gl.enableVertexAttribArray(screenLoc);gl.vertexAttribPointer(screenLoc,2,gl.FLOAT,false,0,0);
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,pencilColor);gl.uniform1i(pencilUn.color,1);
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,pencilGeometry);gl.uniform1i(pencilUn.geometry,2);
- gl.uniform2f(pencilUn.texel,1/canvas.width,1/canvas.height);gl.uniform1f(pencilUn.dpr,canvas.width/w);gl.uniform1f(pencilUn.day,day);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+ gl.uniform2f(pencilUn.texel,1/canvas.width,1/canvas.height);gl.uniform1f(pencilUn.dpr,canvas.width/w);gl.uniform1f(pencilUn.day,day);gl.uniform1f(pencilUn.hover,hovered?1:0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
  gl.disableVertexAttribArray(screenLoc);
  // Avoid sampling a target texture during a subsequent framebuffer draw.
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);
@@ -412,16 +431,45 @@ function render(picking=false){
 function resize(){let rect=stage.getBoundingClientRect();if(rect.width<1||rect.height<1)return;w=rect.width;h=rect.height;let dpr=Math.min(window.devicePixelRatio||1,1.75);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);dirty=true;frame()}
 function frame(){if(raf)return;raf=requestAnimationFrame(tick)}
 function tick(){raf=null;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;let a=reduced?1:.15;let diff=Math.abs(goalZoom-zoom)+Math.abs(goalYaw-yaw)+Math.abs(goalPitch-pitch)+Math.hypot(...sub(goalTarget,target));if(diff>.001){zoom+=(goalZoom-zoom)*a;yaw+=(goalYaw-yaw)*a;pitch+=(goalPitch-pitch)*a;target=target.map((x,i)=>x+(goalTarget[i]-x)*a);dirty=true;frame()}if(dirty){render();dirty=false}}
-function pick(e){let rect=canvas.getBoundingClientRect();let x=Math.floor((e.clientX-rect.left)*canvas.width/rect.width),y=Math.floor((rect.bottom-e.clientY)*canvas.height/rect.height);if(x<0||y<0||x>=canvas.width||y>=canvas.height)return 0;render(true);const pixel=new Uint8Array(4);gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);render();return pixel[0]}
-let drag=null,lastPick=0;
-canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,beginX:e.clientX,beginY:e.clientY,moved:false};canvas.classList.add('dragging')});
-canvas.addEventListener('pointermove',e=>{if(drag){let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(e.clientX-drag.beginX,e.clientY-drag.beginY)>4)drag.moved=true;if(drag.moved){goalYaw=Math.max(.13,Math.min(1.28,goalYaw-dx*.005));goalPitch=Math.max(.26,Math.min(.88,goalPitch+dy*.0045));drag.x=e.clientX;drag.y=e.clientY;dirty=true;frame()}}else if(e.pointerType==='mouse'&&performance.now()-lastPick>125){lastPick=performance.now();let v=pick(e);canvas.style.cursor=ids[v]?'pointer':'grab'}});
-canvas.addEventListener('pointerup',e=>{if(drag&&!drag.moved){let v=pick(e);if(ids[v])window.openSection(ids[v])}drag=null;canvas.classList.remove('dragging')});canvas.addEventListener('pointercancel',()=>{drag=null;canvas.classList.remove('dragging')});
-canvas.addEventListener('wheel',e=>{e.preventDefault();goalZoom=Math.max(.77,Math.min(1.85,goalZoom-e.deltaY*.0012));frame()},{passive:false});
-canvas.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-'].includes(e.key)){e.preventDefault();if(e.key==='ArrowLeft')goalYaw=Math.min(1.28,goalYaw+.09);if(e.key==='ArrowRight')goalYaw=Math.max(.13,goalYaw-.09);if(e.key==='ArrowUp')goalPitch=Math.min(.88,goalPitch+.07);if(e.key==='ArrowDown')goalPitch=Math.max(.26,goalPitch-.07);if(e.key==='+')goalZoom=Math.min(1.85,goalZoom+.12);if(e.key==='-')goalZoom=Math.max(.77,goalZoom-.12);frame()}});
-document.getElementById('zoomIn').onclick=()=>{goalZoom=Math.min(1.85,goalZoom+.15);frame()};document.getElementById('zoomOut').onclick=()=>{goalZoom=Math.max(.77,goalZoom-.15);frame()};document.getElementById('resetView').onclick=()=>{goalZoom=1;goalYaw=.66;goalPitch=.34;goalTarget=[...baseTarget];frame()};
-window.studioFocus=id=>{if(!focuses[id])return;focus=id;goalTarget=focuses[id].map((x,i)=>baseTarget[i]*.50+x*.50);goalZoom=1.14;frame()};window.studioResetFocus=()=>{if(!focus)return;focus=null;goalTarget=[...baseTarget];goalZoom=1;frame()};window.studioLighting=value=>{day=value?1:0;dirty=true;frame()};window.studioResize=resize;
+function setHover(id,e){
+ hovered=ids[id]?id:0;canvas.style.cursor=hovered?'pointer':'grab';
+ objectHint.hidden=!hovered;
+ if(!hovered||!e)return;
+ objectHint.textContent=objectLabels[hovered];
+ const rect=stage.getBoundingClientRect(),tw=objectHint.offsetWidth,th=objectHint.offsetHeight;
+ const x=e.clientX-rect.left,y=e.clientY-rect.top;
+ objectHint.style.left=Math.max(8,Math.min(rect.width-tw-8,x+16))+'px';
+ objectHint.style.top=Math.max(8,Math.min(rect.height-th-8,y+18))+'px';
+}
+function clearHover(){
+ if(hoverTimer!==null)clearTimeout(hoverTimer);
+ hoverTimer=null;hoverPoint=null;
+ const hadHover=hovered;setHover(0);
+ if(hadHover){dirty=true;frame()}
+}
+function pick(e,updateHover=false){
+ let rect=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-rect.left)*canvas.width/rect.width),y=Math.floor((rect.bottom-e.clientY)*canvas.height/rect.height);
+ if(x<0||y<0||x>=canvas.width||y>=canvas.height){if(updateHover)clearHover();return 0}
+ render(true);const pixel=new Uint8Array(4);gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+ if(updateHover)setHover(pixel[0],e);
+ render();return pixel[0]
+}
+function queueHover(e){
+ hoverPoint={clientX:e.clientX,clientY:e.clientY};
+ // Retain the last pointer point even if the mouse stops between sampling frames.
+ if(hoverTimer!==null)return;
+ hoverTimer=setTimeout(()=>{hoverTimer=null;if(hoverPoint&&!drag)pick(hoverPoint,true)},50);
+}
+let drag=null;
+canvas.addEventListener('pointerdown',e=>{clearHover();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,beginX:e.clientX,beginY:e.clientY,moved:false};canvas.classList.add('dragging')});
+canvas.addEventListener('pointermove',e=>{if(drag){let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(e.clientX-drag.beginX,e.clientY-drag.beginY)>4)drag.moved=true;if(drag.moved){goalYaw=Math.max(.13,Math.min(1.28,goalYaw-dx*.005));goalPitch=Math.max(.26,Math.min(.88,goalPitch+dy*.0045));drag.x=e.clientX;drag.y=e.clientY;dirty=true;frame()}}else if(e.pointerType==='mouse'||e.pointerType==='pen'){queueHover(e)}});
+canvas.addEventListener('pointerleave',clearHover);
+canvas.addEventListener('pointerup',e=>{if(drag&&!drag.moved){let v=pick(e);if(ids[v])window.openSection(ids[v])}drag=null;canvas.classList.remove('dragging')});canvas.addEventListener('pointercancel',()=>{clearHover();drag=null;canvas.classList.remove('dragging')});
+canvas.addEventListener('wheel',e=>{e.preventDefault();clearHover();goalZoom=Math.max(.77,Math.min(1.85,goalZoom-e.deltaY*.0012));frame()},{passive:false});
+canvas.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-'].includes(e.key)){e.preventDefault();clearHover();if(e.key==='ArrowLeft')goalYaw=Math.min(1.28,goalYaw+.09);if(e.key==='ArrowRight')goalYaw=Math.max(.13,goalYaw-.09);if(e.key==='ArrowUp')goalPitch=Math.min(.88,goalPitch+.07);if(e.key==='ArrowDown')goalPitch=Math.max(.26,goalPitch-.07);if(e.key==='+')goalZoom=Math.min(1.85,goalZoom+.12);if(e.key==='-')goalZoom=Math.max(.77,goalZoom-.12);frame()}});
+document.getElementById('zoomIn').onclick=()=>{clearHover();goalZoom=Math.min(1.85,goalZoom+.15);frame()};document.getElementById('zoomOut').onclick=()=>{clearHover();goalZoom=Math.max(.77,goalZoom-.15);frame()};document.getElementById('resetView').onclick=()=>{clearHover();goalZoom=1;goalYaw=.66;goalPitch=.34;goalTarget=[...baseTarget];frame()};
+window.studioFocus=id=>{if(!focuses[id])return;clearHover();focus=id;goalTarget=focuses[id].map((x,i)=>baseTarget[i]*.50+x*.50);goalZoom=1.14;frame()};window.studioResetFocus=()=>{if(!focus)return;focus=null;goalTarget=[...baseTarget];goalZoom=1;frame()};window.studioLighting=value=>{day=value?1:0;dirty=true;frame()};window.studioResize=resize;
 new ResizeObserver(resize).observe(stage);resize();
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback.hidden=false});
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();clearHover();fallback.hidden=false});
 } catch (error) { console.error('Studio renderer:',error);fallback.hidden=false; }
 })();
